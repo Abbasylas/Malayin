@@ -75,6 +75,39 @@
   background: radial-gradient(ellipse at 50% 42%, #f7ecd8, #ecdcc0 80%);
   animation: screenIn 0.25s ease both;
 }
+.wait {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+  animation: breathe 1.4s ease-in-out infinite;
+  transition: opacity 0.3s;
+}
+.wait[data-ready] {
+  opacity: 0;
+  animation: none;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.scene[data-ready] {
+  opacity: 1;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}
 .skip {
   position: absolute;
   inset-block-end: 22px;
@@ -107,6 +140,9 @@
 @media (prefers-reduced-motion: reduce) {
   .screen {
     display: none;
+  }
+  .wait {
+    animation: none;
   }
   .confirm * {
     animation: none !important;

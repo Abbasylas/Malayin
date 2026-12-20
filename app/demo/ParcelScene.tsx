@@ -15,6 +15,7 @@ import {
   DoubleSide,
   ExtrudeGeometry,
   Group,
+  Material,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
@@ -101,13 +102,20 @@ function stamp(img: HTMLImageElement, rgb: [number, number, number]) {
   return t;
 }
 
-const load = (src: string) =>
-  new Promise<HTMLImageElement | null>((ok) => {
-    const i = new Image();
-    i.onload = () => ok(i);
-    i.onerror = () => ok(null);
-    i.src = src;
-  });
+const images = new Map<string, Promise<HTMLImageElement | null>>();
+const load = (src: string) => {
+  let p = images.get(src);
+  if (!p) {
+    p = new Promise<HTMLImageElement | null>((ok) => {
+      const i = new Image();
+      i.onload = () => (i.decode ? i.decode().catch(() => {}).then(() => ok(i)) : ok(i));
+      i.onerror = () => ok(null);
+      i.src = src;
+    });
+    images.set(src, p);
+  }
+  return p;
+};
 
 /** Integrates a strip whose heading changes by `turns` (radians, at distance `at`, over `bend`). */
 function chain(length: number, dir: 1 | -1, turns: [number, number][], bend: number, n: number) {
@@ -127,6 +135,91 @@ function chain(length: number, dir: 1 | -1, turns: [number, number][], bend: num
   return { px, py, n, length };
 }
 
+/**
+ * One renderer, its paper textures and every shader program are built once (during checkout, see warmParcel) and
+ * reused, so confirming an order never pays for texture generation or shader compilation.
+ */
+type Shared = {
+  renderer: WebGLRenderer;
+  kraft: MeshStandardMaterial;
+  twine: MeshStandardMaterial;
+  clothMap: Texture;
+  pageMap: Texture;
+  warmed: Promise<void>;
+};
+let shared: Shared | null = null;
+const SHADOW = 512;
+function lights(scene: Scene) {
+  scene.add(new AmbientLight("#fff3e2", 1.15));
+  const key = new DirectionalLight("#ffe9c9", 2.6);
+  key.position.set(-3, 6, 3.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(SHADOW, SHADOW);
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0008;
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+  scene.add(key);
+  const fill = new DirectionalLight("#cfe0ff", 0.55);
+  fill.position.set(4, 2, 2);
+  scene.add(fill);
+}
+function getShared(): Shared {
+  if (shared && !shared.renderer.getContext().isContextLost()) return shared;
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
+  const kraftMap = fibres([190, 148, 100], 0.16, 7000);
+  const kraft = new MeshStandardMaterial({ map: kraftMap, bumpMap: kraftMap, bumpScale: 1.2, roughness: 0.9, side: DoubleSide });
+  const clothMap = fibres([20, 42, 74], 0.1, 9000, 3);
+  const pageMap = fibres([240, 230, 208], 0.15, 2500, 5);
+  const twine = new MeshStandardMaterial({ map: fibres([226, 210, 178], 0.4, 4000, 9), roughness: 1 });
+  const sh: Shared = { renderer, kraft, twine, clothMap, pageMap, warmed: Promise.resolve() };
+  renderer.domElement.addEventListener("webglcontextlost", () => {
+    if (shared === sh) shared = null;
+  });
+  // Compile every material variant under the same lights, then draw once, off screen.
+  const scene = new Scene();
+  lights(scene);
+  const probe = (g: BufferGeometry, m: Material | Material[]) => {
+    const o = new Mesh(g, m);
+    o.castShadow = o.receiveShadow = true;
+    scene.add(o);
+  };
+  const box = new BoxGeometry(0.1, 0.1, 0.1);
+  probe(box, kraft);
+  probe(box, twine);
+  probe(box, new MeshStandardMaterial({ map: clothMap, roughness: 0.7 }));
+  probe(box, new MeshStandardMaterial({ map: pageMap, roughness: 0.9 }));
+  probe(box, new MeshStandardMaterial({ color: "#b9553f", roughness: 0.6 }));
+  probe(box, new MeshPhysicalMaterial({ color: "#8e2417", roughness: 0.32, clearcoat: 0.5 }));
+  probe(box, new MeshBasicMaterial({ map: pageMap, transparent: true }));
+  scene.add(new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.26 })));
+  const cam = new PerspectiveCamera(30, 1, 0.1, 50);
+  cam.position.set(0, 1, 3);
+  renderer.setSize(64, 64, false);
+  sh.warmed = (async () => {
+    try {
+      await renderer.compileAsync(scene, cam);
+    } catch {
+      /* compile on first render instead */
+    }
+    // Upload the paper textures now so the first visible frame is not the one that pays for them.
+    for (const t of [kraftMap, clothMap, pageMap, twine.map]) if (t) renderer.initTexture(t);
+    renderer.render(scene, cam);
+  })();
+  shared = sh;
+  return sh;
+}
+/** Call while the customer fills in checkout: builds the renderer, compiles shaders and decodes the covers. */
+export async function warmParcel(covers: (string | null)[] = []) {
+  const sh = getShared();
+  await Promise.all([sh.warmed, load("/logo.jpg.webp"), ...covers.map((c) => (c ? load(c) : null))]);
+}
+
 export default function ParcelScene({ covers, onReady, onDone }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const cbs = useRef({ onReady, onDone });
@@ -144,39 +237,21 @@ export default function ParcelScene({ covers, onReady, onDone }: Props) {
     (async () => {
       const [logo, ...images] = await Promise.all([load("/logo.jpg.webp"), ...covers.map((c) => (c ? load(c) : Promise.resolve(null)))]);
       if (dead) return;
-      renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = PCFSoftShadowMap;
-      renderer.toneMapping = ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
-      renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
+      const sh = getShared();
+      await sh.warmed;
+      if (dead) return;
+      renderer = sh.renderer;
       el.appendChild(renderer.domElement);
 
       const scene = new Scene();
-      scene.add(new AmbientLight("#fff3e2", 1.15));
-      const key = new DirectionalLight("#ffe9c9", 2.6);
-      key.position.set(-3, 6, 3.5);
-      key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
-      key.shadow.radius = 6;
-      key.shadow.bias = -0.0006;
-      Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
-      scene.add(key);
-      const fill = new DirectionalLight("#cfe0ff", 0.55);
-      fill.position.set(4, 2, 2);
-      scene.add(fill);
+      lights(scene);
       const floor = new Mesh(new PlaneGeometry(30, 30), new ShadowMaterial({ opacity: 0.26 }));
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -0.012;
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const kraftMap = fibres([190, 148, 100], 0.16, 7000);
-      const kraft = new MeshStandardMaterial({ map: kraftMap, bumpMap: kraftMap, bumpScale: 1.2, roughness: 0.9, side: DoubleSide });
-      const clothMap = fibres([20, 42, 74], 0.1, 9000, 3);
-      const pageMap = fibres([240, 230, 208], 0.15, 2500, 5);
-      textures.push(kraftMap, clothMap, pageMap);
+      const { kraft, clothMap, pageMap } = sh;
 
       // ---- Books, stacked bottom-up --------------------------------------------------
       const n = Math.max(1, images.length || covers.length);
@@ -290,7 +365,7 @@ export default function ParcelScene({ covers, onReady, onDone }: Props) {
       });
 
       // ---- Twine, drawn progressively along its length ---------------------------------
-      const twineMat = new MeshStandardMaterial({ map: fibres([226, 210, 178], 0.4, 4000, 9), roughness: 1 });
+      const twineMat = sh.twine;
       const loop = (pts: number[][]) => {
         const tube = new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p)), true, "catmullrom", 0.02), 160, 0.022, 8, true);
         geos.push(tube);
@@ -314,7 +389,7 @@ export default function ParcelScene({ covers, onReady, onDone }: Props) {
         if (a) shape.lineTo(Math.cos(t) * q, Math.sin(t) * q);
         else shape.moveTo(Math.cos(t) * q, Math.sin(t) * q);
       }
-      const waxGeo = new ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 6 });
+      const waxGeo = new ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3 });
       geos.push(waxGeo);
       const seal = new Group();
       const wax = new Mesh(waxGeo, new MeshPhysicalMaterial({ color: "#8e2417", roughness: 0.32, clearcoat: 0.5 }));
@@ -387,22 +462,33 @@ export default function ParcelScene({ covers, onReady, onDone }: Props) {
         renderer!.render(scene, cam);
       };
 
+      draw(0);
       cbs.current.onReady?.();
-      const start = performance.now();
-      let done = false;
-      const tick = () => {
+      let done = false,
+        last = 0,
+        t = 0,
+        frames = 0,
+        slow = 0;
+      const tick = (now: number) => {
         const frozen = (window as unknown as { __parcelFreeze?: number }).__parcelFreeze;
-        const t = typeof frozen === "number" ? frozen : (performance.now() - start) / 1000;
-        draw(Math.min(PARCEL_SECONDS, t));
-        if (!done && t >= PARCEL_SECONDS && typeof frozen !== "number") {
+        const raw = last ? (now - last) / 1000 : 0;
+        last = now;
+        // A hitch never skips part of the story: time advances by at most 50 ms per frame.
+        t += Math.min(0.05, raw);
+        if (frames++ > 3) slow += raw;
+        draw(Math.min(PARCEL_SECONDS, typeof frozen === "number" ? frozen : t));
+        const finished = typeof frozen !== "number" && t >= PARCEL_SECONDS;
+        // Too slow to be pleasant (under ~14 fps over the first dozen frames): show the finished parcel instead.
+        const struggling = typeof frozen !== "number" && frames === 16 && slow / 12 > 0.07;
+        if (!done && (finished || struggling)) {
           done = true;
           cbs.current.onDone?.();
         }
         if (!(done && typeof frozen !== "number")) raf = requestAnimationFrame(tick);
       };
-      tick();
+      raf = requestAnimationFrame(tick);
       const lost = () => cbs.current.onDone?.();
-      renderer.domElement.addEventListener("webglcontextlost", lost);
+      renderer.domElement.addEventListener("webglcontextlost", lost, { once: true });
       (el as HTMLDivElement & { __stop?: () => void }).__stop = () => ro.disconnect();
     })();
     return () => {
@@ -411,11 +497,8 @@ export default function ParcelScene({ covers, onReady, onDone }: Props) {
       (el as HTMLDivElement & { __stop?: () => void }).__stop?.();
       textures.forEach((t) => t.dispose());
       geos.forEach((g) => g.dispose());
-      if (renderer) {
-        renderer.dispose();
-        renderer.forceContextLoss();
-        renderer.domElement.remove();
-      }
+      // The renderer, paper textures and compiled shaders stay for the next order; only this play's canvas goes.
+      if (renderer) renderer.domElement.remove();
     };
   }, [key]);
 
