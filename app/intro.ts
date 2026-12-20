@@ -4,10 +4,9 @@ export const introBootstrap = `(() => {
   const key = 'malayin-cinematic';
   const forced = new URLSearchParams(location.search).has('loading') || /[?&]loading(?:=|&|$)/.test(location.hash);
   let visited = false;
-  try { visited = sessionStorage.getItem(key) === '1' || document.cookie.split('; ').includes(key + '=1'); } catch {}
+  try { visited = document.cookie.split('; ').includes(key + '=1'); } catch {}
   if (visited && !forced) return;
-  try { sessionStorage.setItem(key, '1'); } catch {}
-  if (location.protocol !== 'file:') document.cookie = key + '=1; Path=/; SameSite=Lax';
+  if (location.protocol !== 'file:') document.cookie = key + '=1; Path=/; Max-Age=900; SameSite=Lax';
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   root.removeAttribute('data-visited-cinematic');
   root.setAttribute('data-cinematic', 'playing');
