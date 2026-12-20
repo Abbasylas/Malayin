@@ -311,3 +311,34 @@ test("A leftward swipe on the English volume preserves selection and open state 
     "/ar/book/" + selected,
   );
 });
+
+test("Cinematic entrance starts before hero, then skips repeat visits and honors reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const sequence: string[] = [];
+    Object.assign(window, { cinematicSequence: sequence });
+    new MutationObserver(() => {
+      const root = document.documentElement;
+      if (root?.hasAttribute("data-cinematic") && !sequence.includes("intro")) sequence.push("intro");
+      if (document.querySelector(".hero") && !sequence.includes("hero")) sequence.push("hero");
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  await page.goto("/ar");
+  await expect(page.locator(".hero")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { cinematicSequence: string[] }).cinematicSequence)).toEqual(["intro", "hero"]);
+  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", "playing", { timeout: 5000 });
+  await page.reload();
+  await expect(page.locator(".hero")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { cinematicSequence: string[] }).cinematicSequence)).toEqual(["hero"]);
+  const second = await page.context().newPage();
+  await second.goto("/en?volume=2&spread=1");
+  await expect(second.locator("[data-volume]")).toHaveAttribute("data-index", "2");
+  await expect(second.getByTestId("hero-detail")).toHaveAttribute("href", "/en/book/2");
+  await expect(second.locator("html")).not.toHaveAttribute("data-cinematic", "playing");
+  await second.close();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en?loading=1");
+  await expect(page.locator(".hero")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", "playing");
+  await checkWidth(page);
+});

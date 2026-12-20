@@ -34,7 +34,7 @@ import Commerce, { Newsletter } from "./Commerce";
 import dynamic from "next/dynamic";
 const Catalog = dynamic(() => import("./Catalog"));
 import Editorial, { News } from "./Editorial";
-type Route = { en: boolean; page: string; id: string };
+type Route = { en: boolean; page: string; id: string; initialVolume?: number; initialSpread?: boolean };
 function useLocale() {
   const { en } = useShop();
   const t = (a: string, b: string) => (en ? b : a);
@@ -262,10 +262,10 @@ function Header({
 import { pair } from "./data";
 const labels = (i: number, l: number) => pair(books[i].entry.topic)[l];
 const featured = [1, 0, 2, 4, 6, 5, 7, 3];
-function Hero() {
+function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "initialSpread">) {
   const { en, t, p, l, Arrow } = useLocale(),
-    [pos, set] = useState(0),
-    [open, O] = useState(false);
+    [pos, set] = useState(Math.max(0, featured.indexOf(initialVolume ?? featured[0]))),
+    [open, O] = useState(Boolean(initialSpread && initialVolume !== undefined && featured.includes(initialVolume)));
   const [pending, setPending] = useState<number | null>(null);
   const selected = pending ?? pos;
   const index = featured[pos],
@@ -292,14 +292,6 @@ function Hero() {
     },
     [],
   );
-  useEffect(() => {
-    const u = new URL(location.href);
-    const n = featured.indexOf(Number(u.searchParams.get("volume")));
-    if (u.searchParams.has("volume") && n >= 0) {
-      set(n);
-      O(u.searchParams.has("spread"));
-    }
-  }, []);
   function choose(n: number, spread = open) {
     const current = wrap(n);
     set(current);
@@ -467,6 +459,7 @@ function Hero() {
         }}
         onDragStart={(e) => e.preventDefault()}
       >
+        <Imprint cinematic />
         <div className="stage" ref={stage}>
           <div
             className={
@@ -482,6 +475,7 @@ function Hero() {
             {[-2, -1, 1, 2].map(neighbor)}
             <div className="centerpiece" style={depth(0)}>
               <Volume
+                key={`${index}-${en}`}
                 open={open}
                 index={index}
                 en={en}
@@ -728,13 +722,13 @@ function Editions() {
     </section>
   );
 }
-function Home() {
+function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "initialSpread">) {
   const { l, p, en, t, Arrow } = useLocale(),
     [author, A] = useState(0),
     [i, bio] = bios[author];
   return (
     <>
-      <Hero />
+      <Hero initialVolume={initialVolume} initialSpread={initialSpread} />
       <Editions />
       <section className="folio portals">
         {[5, 1].map((n, j) => (
@@ -917,48 +911,6 @@ export default function Store(props: Route) {
   const [en, change] = useState(props.en);
   const { page } = props;
   props = { ...props, en };
-  const [intro, show] = useState(false);
-  const [leaving, fade] = useState(false);
-  useEffect(() => {
-    if (page !== "home") return;
-    try {
-      if (
-        sessionStorage.getItem("imprint-foil") &&
-        !new URL(location.href).searchParams.has("loading")
-      )
-        return;
-    } catch {}
-    show(true);
-    let cancelled = false;
-    let exitTimer: ReturnType<typeof setTimeout>;
-    const end = () => {
-      if (!cancelled) {
-        clearTimeout(max);
-        fade(true);
-        exitTimer = setTimeout(() => show(false), 260);
-        try {
-          sessionStorage.setItem("imprint-foil", "1");
-        } catch {}
-      }
-    };
-    const max = setTimeout(end, 3500);
-    const image = document.querySelector<HTMLImageElement>("[data-volume] img");
-    Promise.all([
-      document.fonts.ready,
-      image?.decode().catch(() => {}),
-      new Promise((resolve) =>
-        setTimeout(
-          resolve,
-          matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1650,
-        ),
-      ),
-    ]).then(end);
-    return () => {
-      cancelled = true;
-      clearTimeout(max);
-      clearTimeout(exitTimer);
-    };
-  }, [page]);
   useEffect(() => {
     document.cookie =
       "language=" +
@@ -978,11 +930,10 @@ export default function Store(props: Route) {
   }, [en]);
   return (
     <Provider en={en}>
-      {intro && <Imprint leaving={leaving} />}
       <Header page={page} change={change} />
       <main id="content" className={page === "home" ? "" : "interior"}>
         {page === "home" ? (
-          <Home />
+          <Home initialVolume={props.initialVolume} initialSpread={props.initialSpread} />
         ) : ["book", "wishlist", "cart", "checkout"].includes(page) ? (
           <Commerce {...props} />
         ) : [

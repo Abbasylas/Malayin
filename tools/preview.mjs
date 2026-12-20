@@ -80,7 +80,7 @@ const offline = {
       if (!modules[path]) throw Error("Missing offline adapter for " + path);
       return { contents: modules[path], loader: "jsx", resolveDir: base };
     });
-    build.onLoad({ filter: /\/app\/[^/]+\.tsx?$/ }, async ({ path }) => {
+    build.onLoad({ filter: /[\\/]app[\\/][^\\/]+\.tsx?$/ }, async ({ path }) => {
       if (!path.startsWith(base)) return;
       const source = (await readFile(path, "utf8"))
         .replace(/document\.cookie\s*=\s*/g, "void ")

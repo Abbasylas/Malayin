@@ -23,6 +23,6 @@ The desktop illustration is served from public/beirut.webp. The compact waterfro
 
 ## Imprint and carousel
 
-Imprint is shared by the locale loading boundary and the first homepage visit per tab. The introduction waits for font readiness and the current cover with a 3.5 second cap. Use ?loading=1 to replay. Future asynchronous server reads under the locale boundary can use the same fallback. The static preview has no database.
+The route loading boundary paints the publisher imprint or a static waterfront pose while the homepage streams. The homepage renders its cinematic layer in HTML. A small inline script sets the session marker and activates the bounded CSS reveal before hydration. Use ?loading=1 to replay. Pointer or keyboard input interrupts the reveal, and reduced motion goes directly to the hero. The static preview uses the same reveal and has no database.
 
 The carousel uses transparent WebP frames captured from VolumeScene. To refresh them, build the preview, run CHROMIUM_PATH=/path/to/chromium node tools/poses.mjs and rebuild the preview. The animated hinge still uses the live scene. Language selection updates the document direction, cookie, route and provider in place.

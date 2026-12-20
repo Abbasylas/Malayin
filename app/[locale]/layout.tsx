@@ -8,7 +8,7 @@ export default async function Layout({
 }) {
   const en = (await params).locale === "en";
   return (
-    <html lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"}>
+    <html suppressHydrationWarning lang={en ? "en" : "ar"} dir={en ? "ltr" : "rtl"}>
       <body>{children}</body>
     </html>
   );

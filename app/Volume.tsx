@@ -59,6 +59,7 @@ export default function Volume({
     };
     if (!matchMedia("(max-width: 760px), (pointer: coarse)").matches || open)
       start();
+    const warm = window.setTimeout(start, 900);
     const focus = (event: Event) => {
       if ((event.target as Element)?.closest?.(".hero")) start();
     };
@@ -66,34 +67,31 @@ export default function Volume({
     document.addEventListener("focusin", focus);
     reduce.addEventListener("change", sync);
     return () => {
+      window.clearTimeout(warm);
       document.removeEventListener("pointerdown", focus);
       document.removeEventListener("focusin", focus);
       reduce.removeEventListener("change", sync);
     };
   }, []);
 
-  // Keep the first pose until the animated hinge is ready. Leave the
-  // static spread available if a graphics driver stalls during import.
-  const [timeoutReached, timeout] = useState(false);
+  // Never cut from a static spread to a canvas that arrives mid-turn.
+  const previous = useRef(open);
+  const [turning, turn] = useState(false);
   useEffect(() => {
-    if (!open || ready || !enabled) return;
-    const timer = setTimeout(() => timeout(true), 1700);
-    return () => {
-      clearTimeout(timer);
-      timeout(false);
-    };
-  }, [open, ready, enabled]);
-  const showSpread = open && (!enabled || timeoutReached);
-  const previous=useRef(open);
-  const [turning,turn]=useState(false);
-  useEffect(()=>{
-    if(previous.current===open)return;
-    previous.current=open;
+    if (previous.current === open) {
+      if (!ready) turn(false);
+      return;
+    }
+    previous.current = open;
+    if (!ready) {
+      turn(false);
+      return;
+    }
     turn(true);
-    const timer=setTimeout(()=>turn(false),1650);
-    return ()=>clearTimeout(timer);
-  },[open]);
-  const live=ready&&turning;
+    const timer = setTimeout(() => turn(false), 1650);
+    return () => clearTimeout(timer);
+  }, [open, ready]);
+  const live = ready && turning;
   const label = open
     ? en
       ? "View book details"
@@ -115,7 +113,7 @@ export default function Volume({
     >
       <img className="pose" alt="" draggable={false} fetchPriority="high"
         style={{opacity:live?0:1}}
-        src={"/pose-"+(open&&(ready||showSpread)?(en?"en":"ar"):"shut")+"-"+index+".webp"}/>
+        src={"/pose-"+(open?(en?"en":"ar"):"shut")+"-"+index+".webp"}/>
       {enabled && image && (
         <div style={{position:"absolute",inset:0,opacity:live?1:0}}>
         <CanvasBoundary>

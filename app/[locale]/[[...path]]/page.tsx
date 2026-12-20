@@ -1,7 +1,8 @@
+import { introBootstrap } from "../../intro";
 import Store from "../../Store";
 import { books, brand, topics, authors, type Pair } from "../../data";
 import { notFound } from "next/navigation";
-type Props = { params: Promise<{ locale: string; path?: string[] }> };
+type Props = { params: Promise<{ locale: string; path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const titles: Record<string, Pair> = {
   home: ["الرئيسية", "Home"],
   browse: ["الكتب", "Books"],
@@ -70,10 +71,13 @@ export async function generateMetadata(p: Props) {
 }
 export default async function Page(p: Props) {
   const { page, id, en } = await read(p);
+  const query = page === "home" ? await p.searchParams : {};
+  const initialVolume = typeof query.volume === "string" && /^\d+$/.test(query.volume) ? Number(query.volume) : undefined;
   return (
     <>
       {page === "home" && (
         <>
+          <script dangerouslySetInnerHTML={{ __html: introBootstrap }} />
           <link
             rel="preload"
             as="image"
@@ -90,7 +94,7 @@ export default async function Page(p: Props) {
           />
         </>
       )}
-      <Store page={page} id={id} en={en} />
+      <Store page={page} id={id} en={en} initialVolume={initialVolume} initialSpread={query.spread !== undefined} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { DefaultLoadingManager } from "three";
 import "./global-preview.css";
 import { books } from "../app/data";
 import Store from "../app/Store";
+import { introBootstrap } from "../app/intro";
 
 DefaultLoadingManager.setURLModifier(asset);
 if (!window.location.search && !window.location.hash && storage.getItem("language") === "en") {
@@ -35,7 +36,12 @@ function render() {
   document.title = en
     ? "Dar El Ilm Lilmalayin · Offline preview"
     : "دار العلم للملايين · معاينة محليّة";
-  root.render(<Store key={offlinePath()} en={en} page={page} id={id} />);
+  if (page === "home" && !document.documentElement.hasAttribute("data-cinematic")) {
+    new Function(introBootstrap)();
+  }
+  const query = new URLSearchParams(offlinePath().split("?")[1]);
+  const volume = query.get("volume");
+  root.render(<Store key={offlinePath()} en={en} page={page} id={id} initialVolume={volume !== null && /^\d+$/.test(volume) ? Number(volume) : undefined} initialSpread={query.has("spread")} />);
   // Restore a visitor's position when returning to a long catalogue.
   const y = history.state?.shelf || 0;
   requestAnimationFrame(() => requestAnimationFrame(() => review && page==="home" && !history.state?.shelf ? document.querySelector(".showcase")?.scrollIntoView() : scrollTo(0, y)));

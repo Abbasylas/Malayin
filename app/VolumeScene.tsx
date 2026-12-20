@@ -123,7 +123,7 @@ function Book({ index, open, en, onReady }: Props) {
     binding = useRef<Group>(null!);
   const plate = useRef<Mesh>(null!),
     right = useRef<Mesh>(null!);
-  const progress = useRef(0);
+  const progress = useRef(open ? 1 : 0);
   const frame = useRef(0);
   useEffect(
     () => () => {
@@ -145,18 +145,17 @@ function Book({ index, open, en, onReady }: Props) {
     invalidate();
   }, [open, invalidate]);
 
-  useEffect(() => {
-    const first = requestAnimationFrame(() => {
-      onReady(true);
-      invalidate();
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      onReady(false);
-    };
-  }, [onReady, invalidate]);
+  const firstFrame = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (firstFrame.current !== null) cancelAnimationFrame(firstFrame.current);
+    firstFrame.current = null;
+    onReady(false);
+  }, [onReady]);
 
   useFrame(() => {
+    if (firstFrame.current === null) {
+      firstFrame.current = requestAnimationFrame(() => onReady(true));
+    }
     const now = performance.now();
     const delta = Math.max(0, now - frame.current) / 1650;
     frame.current = now;
@@ -284,7 +283,7 @@ export default function VolumeScene(props: Props) {
     <Canvas
       frameloop="demand"
       flat
-      dpr={[1, 1.9]}
+      dpr={[1, 1.5]}
       style={{ pointerEvents: "none", position: "absolute", inset: 0 }}
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
       camera={{ position: [0, 0, 8.4], fov: 17.26, near: 0.1, far: 20 }}

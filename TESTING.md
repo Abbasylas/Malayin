@@ -50,3 +50,10 @@ Recovered 328 single-image/code matches from the publisher’s 2018 catalogue. C
 ## Animated hero swipe
 
 The hero track follows pointer displacement on touch and mouse, with a 340 ms settle to the next or previous title. Short drags settle back. Vertical gestures remain native scrolling. RTL reverses the direction of next and previous. Arrow and keyboard navigation use the same transition. The reduced-motion preference bypasses animated settling. The standalone checks in tools/check-swipe.mjs passed simulated touch drags in English and Arabic, in-progress track displacement, opened-book selection, desktop mouse drag and reduced motion. The existing offline preview suite passed again in both widths.
+
+## Cinematic intro verification
+
+The opening is rendered before hydration activates the interactive hero. The session marker shares replay suppression across locales and tabs, and the existing diagnostic URL can replay the animation. The 13-case browser suite passed, including the first-frame order, repeat navigation, deep-linked selection, reduced motion, swipe and all eight responsive widths in both languages. The regenerated standalone preview passed at 1440px and 390px, with animated English and Arabic touch swipes, mouse dragging, and reduced-motion selection.
+
+A separate 390px Chromium check with 4× CPU throttling and approximately 1.6 Mbps network emulation observed no horizontal overflow. The final LCP entries were about 5.18 seconds in Arabic and 2.55 seconds in English; observed layout shift totals were approximately 0.012 in each locale. These are single local runs, not Lighthouse medians. The 2.5-second target is still unmet, particularly in Arabic, and representative physical mobile devices remain unverified.
+The capture script regenerated twenty review JPEGs. Its first Arabic desktop capture reported a WebGL readiness timeout under software rendering and used the static fallback; later browser interaction tests still passed. A bounded image-decode wait prevents an offscreen lazy image from stalling the capture process.

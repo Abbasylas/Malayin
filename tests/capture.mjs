@@ -28,11 +28,14 @@ async function load(path, hero = false) {
   if (!response.ok()) throw Error(path + " returned " + response.status());
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all(
+    await Promise.race([Promise.all(
       Array.from(document.images)
         .filter((img) => img.getBoundingClientRect().top < innerHeight)
-        .map((i) => i.decode().catch(() => null)),
-    );
+        .map((i) => {
+          i.loading = "eager";
+          return i.decode().catch(() => null);
+        }),
+    ), new Promise((resolve) => setTimeout(resolve, 5000))]);
   });
   if (hero && page.viewportSize().width > 760) {
     await page
@@ -49,9 +52,9 @@ async function snap(name, fullPage = false) {
     await page.evaluate(async () => {
       const images = Array.from(document.images);
       for (const image of images) image.loading = "eager";
-      await Promise.all(
+      await Promise.race([Promise.all(
         images.map((image) => image.decode().catch(() => null)),
-      );
+      ), new Promise((resolve) => setTimeout(resolve, 5000))]);
       await document.fonts.ready;
     });
   }
