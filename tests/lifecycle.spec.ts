@@ -119,7 +119,7 @@ test("Guest order is advanced by the administrator and tracked by the customer, 
   await expect(page.getByTestId("mark").locator('img[src="/logo.jpg.webp"]')).toBeAttached();
   await expect(page.getByTestId("check")).toBeAttached();
   await expect(page.getByTestId("confirmation")).toHaveAttribute("data-phase", "done", {
-    timeout: 4_000,
+    timeout: 8_000,
   });
   expect(Date.now() - started).toBeGreaterThan(0);
 
@@ -255,7 +255,7 @@ for (const lang of ["ar", "en"] as const) {
       const ref = await placeOrder(page, lang);
       await expect(page.getByTestId("parcel")).toBeAttached();
       await expect(page.getByTestId("confirmation")).toHaveAttribute("data-phase", "done", {
-        timeout: 4_000,
+        timeout: 8_000,
       });
       if (lang === "ar") expect(ref).toMatch(/[٠-٩]/);
       await overflow(page);

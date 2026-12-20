@@ -51,7 +51,11 @@ Recovered 328 single-image/code matches from the publisher’s 2018 catalogue. C
 
 The hero track follows pointer displacement on touch and mouse, with a 340 ms settle to the next or previous title. Short drags settle back. Vertical gestures remain native scrolling. RTL reverses the direction of next and previous. Arrow and keyboard navigation use the same transition. The reduced-motion preference bypasses animated settling. The standalone checks in tools/check-swipe.mjs passed simulated touch drags in English and Arabic, in-progress track displacement, opened-book selection, desktop mouse drag and reduced motion. The existing offline preview suite passed again in both widths.
 
-## Cinematic intro verification
+## Opening cover and checkout wrap verification
+
+The opening cover is the only overlay (one `.cover` element) and the header behind it has the same background before and after it opens. The Playwright suite checks both, the 15-minute replay, `?loading`, and reduced motion. The checkout test checks the full-screen wrap, the skip, the reduced-motion receipt and focus. Any frame of the 3D wrap can be reproduced by setting `window.__parcelFreeze` to a time in seconds. The notes below describe the earlier opening.
+
+## Cinematic intro verification (earlier opening)
 
 The opening is rendered before hydration activates the interactive hero. The session marker shares replay suppression across locales and tabs, and the existing diagnostic URL can replay the animation. The 13-case browser suite passed, including the first-frame order, repeat navigation, deep-linked selection, reduced motion, swipe and all eight responsive widths in both languages. The regenerated standalone preview passed at 1440px and 390px, with animated English and Arabic touch swipes, mouse dragging, and reduced-motion selection.
 

@@ -143,5 +143,5 @@ test("rapid hero input settles on one consistent title, URL and pager", async ({
   expect(first[0]).toMatch(/^\d+$/);
   await page.waitForTimeout(1200);
   expect(await snapshot()).toEqual(first);
-  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", "playing");
+  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", /.+/);
 });

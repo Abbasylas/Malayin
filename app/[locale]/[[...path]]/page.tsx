@@ -1,4 +1,3 @@
-import { introBootstrap } from "../../intro";
 import Store from "../../Store";
 import { books, brand, topics, authors, type Pair } from "../../data";
 import { notFound } from "next/navigation";
@@ -141,7 +140,6 @@ export default async function Page(p: Props) {
       {page === "home" && (
         <>
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
-          <script dangerouslySetInnerHTML={{ __html: introBootstrap }} />
           <link
             rel="preload"
             as="image"

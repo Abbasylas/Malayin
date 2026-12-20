@@ -30,7 +30,6 @@ import {
   savePreference,
 } from "./data";
 import { Provider, useShop, Card, Binding } from "./Shared";
-import Imprint from "./Imprint";
 import { heroReducer, initialHero, visualOpen, type HeroAction } from "./heroMachine";
 import Volume from "./Volume";
 import {useDemo,useMediaUrl} from "./demo/store";
@@ -531,7 +530,6 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
         }}
         onDragStart={(e) => e.preventDefault()}
       >
-        <Imprint cinematic />
         <div className="stage" ref={stage}>
           <div
             className={

@@ -307,7 +307,12 @@ test("Cinematic entrance starts before hero, then skips repeat visits and honors
   await page.goto("/ar");
   await expect(page.locator(".hero")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { cinematicSequence: string[] }).cinematicSequence)).toEqual(["intro", "hero"]);
-  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", "playing", { timeout: 5000 });
+  // One cover only, and the header behind it already has its final look (no colour change when it opens).
+  await expect(page.locator(".cover")).toHaveCount(1);
+  const header = () => page.locator(".mast").evaluate((e) => { const c = getComputedStyle(e); return c.backgroundImage + "|" + c.backgroundColor; });
+  const before = await header();
+  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", /.+/, { timeout: 6000 });
+  expect(await header()).toBe(before);
   await page.reload();
   await expect(page.locator(".hero")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { cinematicSequence: string[] }).cinematicSequence)).toEqual(["hero"]);
@@ -315,12 +320,12 @@ test("Cinematic entrance starts before hero, then skips repeat visits and honors
   await second.goto("/en?volume=2&spread=1");
   await expect(second.locator("[data-volume]")).toHaveAttribute("data-index", "2");
   await expect(second.getByTestId("hero-detail")).toHaveAttribute("href", "/en/book/2");
-  await expect(second.locator("html")).not.toHaveAttribute("data-cinematic", "playing");
+  await expect(second.locator("html")).not.toHaveAttribute("data-cinematic", /.+/);
   await second.close();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en?loading=1");
   await expect(page.locator(".hero")).toBeVisible();
-  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", "playing");
+  await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", /.+/);
   await checkWidth(page);
 });
 
