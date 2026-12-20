@@ -147,15 +147,37 @@ test("Lifecycle: normal path produces one notification per event and collects ca
 
 test("Lifecycle: invalid transitions and wrong roles are rejected", () => {
   const { s } = placed();
-  assert.throws(() => move(s, "delivered", true, at(1)), /Invalid transition/);
-  assert.throws(() => move(s, "dispatched", true, at(1)), /Invalid transition/);
-  assert.throws(() => move(s, "cancel-requested", true, at(1)), /Invalid transition/); // admin never files requests
+  assert.throws(() => move(s, "placed", true, at(1)), /Invalid transition/); // already in that status
   assert.throws(() => move(s, "confirmed", false, at(1), owner), /Access denied/); // customers cannot advance
   assert.throws(() => move(s, "cancel-requested", false, at(1), { email: "other@example.test" }), /Access denied/);
   assert.throws(() => move(s, "cancel-requested", false, at(1)), /Access denied/);
   assert.throws(() => move(s, "return-requested", false, at(1), owner), /Invalid transition/);
   const done = advance(s, ["confirmed", "preparing", "dispatched"]);
   assert.throws(() => move(done, "cancel-requested", false, at(2), owner), /Invalid transition/); // after dispatch
+});
+
+test("Lifecycle: the administrator may set any status; stock, cash and refund follow forwards and back", () => {
+  const { s0, s } = placed();
+  const held = stock(s, 0);
+  const delivered = move(s, "delivered", true, at(1)); // skips steps
+  assert.equal(delivered.orders[0].status, "delivered");
+  assert.equal(delivered.orders[0].cod.state, "collected");
+  const back = move(delivered, "preparing", true, at(2)); // steps back
+  assert.equal(back.orders[0].status, "preparing");
+  assert.equal(back.orders[0].cod.state, "pending");
+  assert.equal(back.orders[0].deliveredAt, undefined);
+  assert.equal(stock(back, 0), held);
+  const cancelled = move(back, "cancelled", true, at(3));
+  assert.equal(stock(cancelled, 0), stock(s0, 0)); // released once
+  assert.equal(cancelled.orders[0].cod.state, "void");
+  const reopened = move(cancelled, "confirmed", true, at(4)); // reopening re-reserves stock
+  assert.equal(stock(reopened, 0), held);
+  assert.equal(reopened.orders[0].stockReleased, undefined);
+  assert.equal(reopened.orders[0].cod.state, "pending");
+  const returned = move(reopened, "returned", true, at(5));
+  assert.equal(returned.orders[0].refund.state, "refunded");
+  assert.equal(stock(returned, 0), stock(s0, 0));
+  assert.throws(() => move(s, "confirmed", false, at(1), owner), /Access denied/); // customers still cannot
 });
 
 test("Lifecycle: a guest holding the order reference may request cancellation", () => {

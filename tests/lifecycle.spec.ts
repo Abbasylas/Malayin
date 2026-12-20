@@ -176,6 +176,17 @@ test("Guest order is advanced by the administrator and tracked by the customer, 
   await expect(card(page, ref).getByTestId("refund-status")).toContainText("Refunded (simulated)");
 });
 
+test("The administrator can pick any status, including jumping ahead and stepping back", async ({ page }) => {
+  const ref = await placeOrder(page, "en");
+  await adminLogin(page);
+  const admin = card(page, ref);
+  await admin.getByLabel("Order status").selectOption({ label: "Delivered" });
+  await expect(admin.getByTestId("order-status")).toHaveText("Delivered");
+  await admin.getByLabel("Order status").selectOption({ label: "Preparing" });
+  await expect(admin.getByTestId("order-status")).toHaveText("Preparing");
+  await expect(admin.getByLabel("Order status").locator("option")).toHaveCount(10); // placeholder + the nine other statuses
+});
+
 test("Approved cancellation restores stock exactly once and a rejection keeps it held", async ({
   page,
 }) => {
@@ -208,7 +219,7 @@ test("Approved cancellation restores stock exactly once and a rejection keeps it
   await card(page, ref).getByLabel("Order status").selectOption({ label: "Approve cancellation" });
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Cancelled");
   expect(await stockOfFirstBook(page)).toBe(held! + 1);
-  await expect(card(page, ref).getByLabel("Order status")).toHaveCount(0);
+  await expect(card(page, ref).getByLabel("Order status").locator("option", { hasText: "Approve cancellation" })).toHaveCount(0);
   await page.reload();
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Cancelled");
   expect(await stockOfFirstBook(page)).toBe(held! + 1);

@@ -65,7 +65,7 @@ function adminLabel(a: AdminAction, en: boolean) {
     return a.status === "cancelled"
       ? tr(en, "قبول الإلغاء", "Approve cancellation")
       : tr(en, "قبول الإرجاع", "Approve return");
-  if (a.status === "returned")
+  if (a.status === "returned" && a.kind === "advance")
     return tr(en, "تسجيل استلام المرتجع", "Mark return received");
   return statusNames[a.status][+en];
 }
