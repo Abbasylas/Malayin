@@ -347,17 +347,29 @@ export function OrderView({
               : text("طلب إرجاع الطلب", "Request return")}
           </button>
         )}
-        {admin &&
-          adminActions(order).map((a) => (
-            <button
-              key={a.kind + a.status}
-              data-kind={a.kind}
+        {admin && adminActions(order).length > 0 && (
+          <label className={t.statusPick}>
+            <span>{text("حالة الطلب", "Order status")}</span>
+            <select
+              data-testid={"status-select-" + order.id}
               disabled={busy}
-              onClick={() => void send(a.status)}
+              value=""
+              onChange={(e) => {
+                const [, status] = e.target.value.split(":");
+                if (status) void send(status as Status);
+              }}
             >
-              {adminLabel(a, en)}
-            </button>
-          ))}
+              <option value="" disabled>
+                {statusNames[order.status][+en]} · {text("اختر الحالة التالية", "choose next status")}
+              </option>
+              {adminActions(order).map((a) => (
+                <option key={a.kind + a.status} value={a.kind + ":" + a.status}>
+                  {adminLabel(a, en)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {ask && (
         <div

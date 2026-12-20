@@ -190,7 +190,10 @@ test("Mobile demo checkout, PDF, inventory and admin order progression", async (
   await page.getByRole("button",{name:"Admin login"}).click();
   await expect(page.getByRole("button",{name:"Reset demo"})).toBeVisible();
   await expect(page.getByText("Demo value")).toBeVisible();
-  await page.getByRole("button",{name:"Confirmed",exact:true}).first().click();
+  const placed=page.getByTestId("order").filter({has:page.locator('option[value="advance:confirmed"]')}).first();
+  const picker=placed.getByLabel("Order status");
+  await picker.selectOption({label:"Confirmed"});
+  await expect(page.getByText("Status: Confirmed").first()).toBeVisible();
   await checkWidth(page);
 });
 
