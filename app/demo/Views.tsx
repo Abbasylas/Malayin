@@ -35,6 +35,12 @@ function friendly(en: boolean, e: unknown) {
       "تغيّر توفر أحد الكتب أو كميته. راجع السلة.",
       "A title's availability or quantity changed. Please review your cart.",
     );
+  if (/storage/i.test(m))
+    return tr(
+      en,
+      "تعذّر حفظ الطلب في هذا المتصفح (التخزين غير متاح أو ممتلئ). لم يُنشأ أي طلب.",
+      "This browser could not save the order (storage unavailable or full). No order was created.",
+    );
   if (/another tab/.test(m))
     return tr(
       en,

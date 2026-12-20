@@ -12,7 +12,7 @@ Local production build using Node 24.24, Next.js 16.5.2 with Webpack, TypeScript
 | npx playwright test | Twelve of twelve passed in 17.2 seconds |
 | npm run capture | Twenty images captured across both languages including book movement, details, authors, catalogues and cart |
 | npm run preview and node tools/check-preview.mjs | Standalone HTML passed at 1440px with WebGL and 390px with reduced motion. No external HTTP requests during tested interactions. |
-| Isolated PostgreSQL 17.12 | Migration ran twice. A direct route test confirmed bilingual item storage, rejection of the demo and duplicate newsletter suppression. The final browser suite used a draft response for successful checkout. |
+| Earlier PostgreSQL prototype (superseded) | The review build no longer uses a database; see README.md and the browser-local workspace tests. |
 
 ## Journeys and visual review
 

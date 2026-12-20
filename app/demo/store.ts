@@ -121,38 +121,99 @@ export function useDemoReady(): boolean {
   return useSyncExternalStore(subscribe, () => loaded, () => false);
 }
 
-export async function command(c: Command, admin = false): Promise<Demo> {
+export class StorageError extends Error {}
+export class StaleError extends Error {}
+
+/**
+ * Atomic compare-and-write: one readwrite transaction reads the stored revision, compares it with the
+ * revision the command was computed from, and writes the result. IndexedDB serialises readwrite
+ * transactions across tabs, so two tabs can never both win. Resolves only on transaction completion.
+ */
+async function commit(expected: number, next: Demo): Promise<void> {
+  const d = await db();
+  if (!d) throw new StorageError("Browser storage is unavailable, so nothing was saved.");
+  await new Promise<void>((resolve, reject) => {
+    let stale = false;
+    try {
+      const tx = d.transaction("workspace", "readwrite");
+      const store = tx.objectStore("workspace");
+      const get = store.get("state");
+      get.onsuccess = () => {
+        const current = get.result as Demo | undefined;
+        const have = current && typeof current.version === "number" ? current.version : expected;
+        if (have !== expected) {
+          stale = true;
+          tx.abort();
+          return;
+        }
+        store.put(next, "state");
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () =>
+        reject(
+          stale
+            ? new StaleError("Demo changed in another tab.")
+            : new StorageError(tx.error?.name === "QuotaExceededError" ? "Browser storage is full, so nothing was saved." : "Browser storage refused the save."),
+        );
+      tx.onerror = () => {};
+    } catch {
+      reject(new StorageError("Browser storage refused the save."));
+    }
+  });
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Commands run one at a time per tab (so double clicks cannot interleave) and retry on cross-tab conflicts. */
+export function command(c: Command, admin = false): Promise<Demo> {
+  const run = queue.then(() => attempt(c, admin));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function attempt(c: Command, admin: boolean): Promise<Demo> {
   await loadDemo();
-  // Another tab may have committed since our last read: re-read, then compare revisions.
-  const latest = await readState();
-  if (latest && latest.version > cached.version) {
-    cached = latest;
+  for (let tries = 0; tries < 4; tries++) {
+    const latest = await readState();
+    if (latest && latest.version > cached.version) {
+      cached = latest;
+      publish();
+    }
+    const state = cached;
+    let next: Demo;
+    if (location.protocol === "file:") {
+      next = apply(state, c, admin);
+    } else {
+      const res = await fetch("/api/demo/command", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        // The cookie proves the administrator; the flag says this action is an administrator action,
+        // so a signed-in administrator who browses as a customer in the same browser is still a customer.
+        body: JSON.stringify({ state, command: c, admin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw Error(data.error || "Action failed");
+      next = data.state;
+    }
+    try {
+      await commit(state.version, next);
+    } catch (e) {
+      if (e instanceof StaleError) {
+        const fresh = await readState();
+        if (fresh) cached = fresh;
+        publish();
+        continue; // recompute against the other tab's result; stock errors surface from the server rules
+      }
+      throw e;
+    }
+    cached = next;
     publish();
+    try {
+      channel?.postMessage(next.version);
+    } catch {}
+    return next;
   }
-  const state = cached;
-  let next: Demo;
-  if (location.protocol === "file:") {
-    next = apply(state, c, admin);
-  } else {
-    const res = await fetch("/api/demo/command", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      // The cookie proves the administrator; the flag says this action is an administrator action,
-      // so a signed-in administrator who browses as a customer in the same browser is still a customer.
-      body: JSON.stringify({ state, command: c, admin }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw Error(data.error || "Action failed");
-    next = data.state;
-  }
-  if (cached.version !== state.version) throw Error("Demo changed in another tab. Please retry.");
-  cached = next;
-  await persist(next);
-  publish();
-  try {
-    channel?.postMessage(next.version);
-  } catch {}
-  return next;
+  throw new StaleError("Demo changed in another tab. Please retry.");
 }
 
 /* ---------- Demo images (IndexedDB blobs) ---------- */
