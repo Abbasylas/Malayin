@@ -1,0 +1,1 @@
+export default {devIndicators:false, experimental:{cpus:2}, async redirects(){return [{source:'/',has:[{type:'cookie',key:'language',value:'en'}],destination:'/en',permanent:false},{source:'/',destination:'/ar',permanent:false}]}}

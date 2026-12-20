@@ -1,0 +1,291 @@
+{
+  "books": [
+    [
+      0,
+      [
+        "البدائع والطرائف",
+        "Wonders and Curiosities"
+      ],
+      [
+        "جبران خليل جبران",
+        "Kahlil Gibran"
+      ],
+      0,
+      1,
+      [
+        "مقالات وقصائد ومسرحية قصيرة تجمع تأملات جبران في اللغة والوطن والإنسان.",
+        "Essays, poems and a short play tracing Gibran’s reflections on language, homeland and human nature."
+      ]
+    ],
+    [
+      1,
+      [
+        "المورد الوسيط",
+        "Al-Mawrid Al-Waseet"
+      ],
+      [
+        "منير البعلبكي",
+        "Munir Baalbaki"
+      ],
+      1,
+      1,
+      [
+        "معجم إنكليزي عربي للقارئ الذي ينتقل بين اللغتين في الدراسة والترجمة.",
+        "An English–Arabic dictionary for students, translators and readers working between languages."
+      ]
+    ],
+    [
+      2,
+      [
+        "الأوذيسة",
+        "The Odyssey"
+      ],
+      [
+        "هوميروس",
+        "Homer"
+      ],
+      2,
+      1,
+      [
+        "رحلة أوديسيوس إلى إيثاكا بعد حرب طروادة، بين حيل الآلهة وشوق العودة.",
+        "On his way home from Troy, Odysseus must outwit gods and monsters to reach Ithaca."
+      ]
+    ],
+    [
+      3,
+      [
+        "ولا تزال الشمس تشرق",
+        "The Sun Also Rises"
+      ],
+      [
+        "إرنست همنغواي",
+        "Ernest Hemingway"
+      ],
+      3,
+      2,
+      [
+        "من مقاهي باريس إلى مهرجان بامبلونا، تتبدل صداقات مجموعة من المغتربين بعد الحرب.",
+        "A trip from Paris to the fiesta in Pamplona tests the loyalties of a postwar circle of friends."
+      ]
+    ],
+    [
+      4,
+      [
+        "دون كيشوت",
+        "Don Quixote"
+      ],
+      [
+        "ميغيل دي سرفانتس",
+        "Miguel de Cervantes"
+      ],
+      3,
+      2,
+      [
+        "فارس يحوّل قراءاته إلى مغامرات، وصديق عملي يرافقه في رحلته عبر إسبانيا.",
+        "A reader sets out to live the tales of chivalry he loves, accompanied by the pragmatic Sancho Panza."
+      ]
+    ],
+    [
+      86823,
+      [
+        "لغز الكلب المفقود",
+        "The Missing Dog Mystery"
+      ],
+      [
+        "إليزابث ليفي",
+        "Elizabeth Levy"
+      ],
+      4,
+      0,
+      [
+        "يستعدّ صبيّ لإشراك كلبه السحري في مسابقة، ثم يختفي الكلب فجأة. من سلسلة نادي القرّاء، ٤٨ صفحة.",
+        "A boy plans to enter his magical dog in a contest. Then the dog disappears. A 48-page mystery from the Readers’ Club series."
+      ],
+      "lbb86823-47173"
+    ],
+    [
+      26053,
+      [
+        "الشيخ والبحر",
+        "The Old Man and the Sea"
+      ],
+      [
+        "إرنست همنغواي",
+        "Ernest Hemingway"
+      ],
+      3,
+      1,
+      [
+        "يخرج سانتياغو وحيداً في قاربه، وتبدأ مواجهة طويلة مع سمكة هائلة في عرض البحر.",
+        "Santiago takes his small boat far offshore and begins a long struggle with an enormous marlin."
+      ],
+      "lbb26053-24484"
+    ],
+    [
+      1210,
+      [
+        "المعذبون في الأرض",
+        "The Sufferers on Earth"
+      ],
+      [
+        "طه حسين",
+        "Taha Hussein"
+      ],
+      0,
+      2,
+      [
+        "صور قصصية من مصر تضع الفقر والتفاوت الاجتماعي في قلب الحكاية.",
+        "Literary sketches of Egyptian life that bring poverty and social inequality into close focus."
+      ],
+      "lbb1210-1182"
+    ],
+    [
+      430975,
+      [
+        "القدر",
+        "Zadig"
+      ],
+      [
+        "فولتير",
+        "Voltaire"
+      ],
+      3,
+      2,
+      [
+        "حكاية فلسفية عن شابّ من بابل يختبر تقلّبات الحظّ ويسأل عن معنى العدالة.",
+        "A philosophical tale in which a young Babylonian encounters reversals of fortune and questions the nature of justice."
+      ],
+      "lbb430975-433006"
+    ]
+  ],
+  "bios": [
+    [
+      0,
+      [
+        "كاتب وفنّان لبناني جمع بين الرسم والأدب، وكتب بالعربية والإنكليزية. في «البدائع والطرائف» يقترب القارئ من صوته كناقد وكاتب مقالة.",
+        "A Lebanese writer and visual artist who wrote in Arabic and English. His collected essays reveal the critic behind the poet."
+      ]
+    ],
+    [
+      1,
+      [
+        "معجميّ ومترجم لبناني. رافق معجم «المورد» أجيالاً من القرّاء في رحلتهم بين العربية والإنكليزية.",
+        "A Lebanese translator and lexicographer whose Al-Mawrid dictionaries have helped generations of readers move between English and Arabic."
+      ]
+    ],
+    [
+      3,
+      [
+        "روائيّ أميركي اشتهر بجمله المقتضبة. بين صخب بامبلونا وصمت البحر، يترك همنغواي للقارئ أن يكتشف ما يخفيه أبطاله.",
+        "An American novelist known for spare prose. From crowded Pamplona to a solitary fishing boat, Hemingway leaves readers to discover what his characters keep hidden."
+      ]
+    ]
+  ],
+  "footerLinks": [
+    [
+      [
+        "واتساب",
+        "WhatsApp"
+      ],
+      "https://wa.me/9613259695?text=hello"
+    ],
+    [
+      [
+        "لائحة العناوين ٢٠٢٥ (إكسل)",
+        "2025 title list (Excel)"
+      ],
+      "https://docs.google.com/spreadsheets/d/1PbxLwZwXjjTwDqBZaW_DRYWCvjfOtFuzJi4ldiBG-Q0/edit?usp=sharing"
+    ],
+    [
+      [
+        "قائمة منشورات الدار",
+        "Publisher’s catalogue"
+      ],
+      "https://is.gd/hsC31I"
+    ],
+    [
+      [
+        "كتالوج كتب الأطفال ٢٠٢٥ (إكسل)",
+        "2025 children’s catalogue (Excel)"
+      ],
+      "https://docs.google.com/spreadsheets/d/1YwXKUe3bRFBa9Zx6IT7-7XXoRXf4JOBoTv0G2hIgXnA/edit?usp=sharing"
+    ],
+    [
+      [
+        "بيانات الاتصال",
+        "Contact information"
+      ],
+      "https://drive.google.com/file/d/1uiuCSE636nlFA2IC3EdcSyzCVprWrspV/view?usp=sharing"
+    ],
+    [
+      [
+        "نيل وفرات",
+        "Neelwafurat"
+      ],
+      "https://is.gd/EnPsKU"
+    ],
+    [
+      [
+        "نور آرت (الولايات المتحدة)",
+        "Noorart (USA)"
+      ],
+      "https://is.gd/90fqgG"
+    ],
+    [
+      [
+        "كتب كيندل على أمازون",
+        "Kindle books on Amazon"
+      ],
+      "https://www.amazon.com/kindle-%D8%AF%D8%A7%D8%B1-%D8%A7%D9%84%D8%B9%D9%84%D9%85-%D9%84%D9%84%D9%85%D9%84%D8%A7%D9%8A%D9%8A%D9%86/s?k=kindle+%D8%AF%D8%A7%D8%B1+%D8%A7%D9%84%D8%B9%D9%84%D9%85+%D9%84%D9%84%D9%85%D9%84%D8%A7%D9%8A%D9%8A%D9%86"
+    ],
+    [
+      [
+        "مكتبة للكتب العربية",
+        "Almaktabah Bookstore"
+      ],
+      "https://www.almaktabah.com/catalog.php?publisher=DEL"
+    ],
+    [
+      [
+        "فيسبوك",
+        "Facebook"
+      ],
+      "https://www.facebook.com/IlmLilMalayin/"
+    ],
+    [
+      [
+        "إنستغرام",
+        "Instagram"
+      ],
+      "https://www.instagram.com/darelilmlilmalayin/"
+    ],
+    [
+      [
+        "تيك توك",
+        "TikTok"
+      ],
+      "https://tiktok.com/@malayindar"
+    ],
+    [
+      [
+        "يوتيوب",
+        "YouTube"
+      ],
+      "https://www.youtube.com/channel/UCswLDzFrMJo0s-J5PcP6Irg"
+    ],
+    [
+      [
+        "إكس (تويتر)",
+        "X (Twitter)"
+      ],
+      "https://twitter.com/MalayinDar"
+    ],
+    [
+      [
+        "الموقع الرسمي (قيد الإنشاء)",
+        "Official website (under construction)"
+      ],
+      "http://malayin.com/index.aspx"
+    ]
+  ]
+}
