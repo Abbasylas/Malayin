@@ -13,11 +13,11 @@ A private, zero-cost review of Dar El Ilm Lilmalayin. Every purchase, customer, 
 
 | Role | How |
 | --- | --- |
-| Administrator | One shared password from the `DEMO_ADMIN_PASSWORD` environment variable (preview scope). Sent privately; never committed. |
+| Administrator | One shared user name (`DEMO_ADMIN_USER`, default `malayin`) and password (`DEMO_ADMIN_PASSWORD`) from environment variables (preview scope). Sent privately; never committed. |
 | Customer | The demo account is shown on the account page. Registration accepts fictional details only. |
 | Private preview link | Vercel Deployment Protection. Distinct from the administrator password. |
 
-Local development defaults: password `review-local` (only when `VERCEL` is unset).
+Local development defaults: user `malayin`, password `review-local` (only when `VERCEL` is unset).
 
 ## Data boundaries
 
@@ -30,6 +30,7 @@ Local development defaults: password `review-local` (only when `VERCEL` is unset
 
 | Name | Purpose |
 | --- | --- |
+| `DEMO_ADMIN_USER` | Administrator user name (optional, default `malayin`) |
 | `DEMO_ADMIN_PASSWORD` | Administrator sign-in secret |
 | `DEMO_SESSION_SECRET` | Random 32+ character string that signs the expiring admin cookie |
 

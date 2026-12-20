@@ -53,6 +53,7 @@ async function noOverflow(page: Page) {
 async function enter(page: Page, m: Mode, path = "admin") {
   await page.setViewportSize({ width: m.width, height: m.width < 500 ? 844 : 900 });
   await page.goto(`/${m.lang}/${path}`);
+  await page.getByLabel(m.en ? "Admin username" : "اسم المستخدم").fill("malayin");
   await page.getByLabel(w(m, words.password)).fill(PASSWORD);
   await page.getByRole("button", { name: w(m, words.login) }).click();
   await expect(page.getByRole("button", { name: w(m, words.reset) })).toBeVisible();

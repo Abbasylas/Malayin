@@ -17,10 +17,13 @@ export async function POST(req: Request) {
     const password =
       process.env.DEMO_ADMIN_PASSWORD ||
       (process.env.VERCEL ? "" : "review-local");
+    const user = process.env.DEMO_ADMIN_USER || "malayin";
     if (
       !password ||
       (!process.env.DEMO_SESSION_SECRET && process.env.VERCEL) ||
       typeof body.password !== "string" ||
+      typeof body.username !== "string" ||
+      !equal(body.username.trim().toLowerCase(), user.toLowerCase()) ||
       !equal(body.password, password)
     )
       return Response.json({ admin: false }, { status: 401 });

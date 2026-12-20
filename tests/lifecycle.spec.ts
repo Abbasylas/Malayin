@@ -78,6 +78,7 @@ async function adminLogin(page: Page) {
   await expect(field.or(reset)).toBeVisible();
   // The administrator cookie persists in this browser context, so later visits are already signed in.
   if (await field.isVisible({ timeout: 3_000 }).catch(() => false)) {
+    await page.getByLabel("Admin username").fill("malayin");
     await field.fill(password);
     await page.getByRole("button", { name: "Admin login" }).click();
   }

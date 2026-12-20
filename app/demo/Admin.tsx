@@ -892,6 +892,7 @@ export function Admin({ en }: { en: boolean }) {
   const d = useDemo();
   const [admin, setAdmin] = useState(false);
   const [checked, setChecked] = useState(false);
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [tab, setTab] = useState("orders");
   const [error, setError] = useState("");
@@ -922,12 +923,15 @@ export function Admin({ en }: { en: boolean }) {
       const r = await fetch("/api/demo/session", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ password, logout }),
+        body: JSON.stringify({ username, password, logout }),
       });
       const x = await r.json();
       setAdmin(!!x.admin);
       if (!r.ok) setError(t("بيانات غير صحيحة", "Invalid demo credential"));
-      if (logout) setPassword("");
+      if (logout) {
+        setPassword("");
+        setUsername("");
+      }
     } catch {
       setError(t("تعذّر الاتصال.", "Could not reach the server."));
     }
@@ -950,6 +954,10 @@ export function Admin({ en }: { en: boolean }) {
             void login();
           }}
         >
+          <label>
+            {t("اسم المستخدم", "Admin username")}
+            <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
+          </label>
           <label>
             {t("كلمة مرور تجريبية", "Demo admin password")}
             <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
