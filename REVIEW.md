@@ -17,7 +17,7 @@ A private, zero-cost review of Dar El Ilm Lilmalayin. Every purchase, customer, 
 | Customer | The demo account is shown on the account page. Registration accepts fictional details only. |
 | Private preview link | Vercel Deployment Protection. Distinct from the administrator password. |
 
-Local development defaults: user `malayin`, password `review-local` (only when `VERCEL` is unset).
+Local development defaults: user `malayin`, password `malayin123` (only when `VERCEL` is unset).
 
 ## Data boundaries
 

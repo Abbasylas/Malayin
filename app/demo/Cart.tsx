@@ -12,7 +12,7 @@ import {
   validContact,
   type Availability,
 } from "./domain";
-import { num, usd } from "./format";
+import { copies, num, titles, usd } from "./format";
 import { Cover } from "./Cover";
 import s from "./Cart.module.css";
 
@@ -82,20 +82,38 @@ export function CartView({ en }: { en: boolean }) {
       <>
         <h1>{t("سلة التسوق", "Shopping cart")}</h1>
         <div className={s.empty}>
-          <p>{t("سلّتك فارغة.", "Your cart is empty.")}</p>
-          <Link className={s.primary} href={base + "/browse"}>
-            {t("تصفح الكتب", "Browse books")}
-          </Link>
+          <h2>{t("سلّتك فارغة", "Your cart is empty")}</h2>
+          <p>
+            {t(
+              "أضف كتباً من الفهرس لتراجع الكميات والمجموع قبل إتمام طلب تجريبي. الدفع عند الاستلام فقط ولا يُحصَّل أي مبلغ.",
+              "Add books from the catalogue to review quantities and totals before a demo order. Cash on delivery only; nothing is charged.",
+            )}
+          </p>
+          <div className={s.emptyActions}>
+            <Link className={s.primary} href={base + "/browse"}>
+              {t("تصفح الكتب", "Browse books")}
+            </Link>
+            <Link className={s.textlink} href={base + "/new"}>
+              {t("أحدث الإصدارات", "Latest releases")}
+            </Link>
+            <Link className={s.textlink} href={base + "/account"}>
+              {t("تتبع طلب سابق", "Track an earlier order")}
+            </Link>
+          </div>
         </div>
       </>
     );
   return (
     <>
       <h1>{t("سلة التسوق", "Shopping cart")}</h1>
-      <p className={s.count}>
-        {en
-          ? `${num(buyable.reduce((n, l) => n + l.quantity, 0), true)} items`
-          : `${num(buyable.reduce((n, l) => n + l.quantity, 0), false)} من الكتب`}
+      <p className={s.count} data-testid="cart-count" role="status">
+        {copies(buyable.reduce((n, l) => n + l.quantity, 0), en)} · {titles(buyable.length, en)}
+        {blocked.length > 0 && (
+          <strong className={s.attention}>
+            {" · "}
+            {t(`${num(blocked.length, false)} يحتاج مراجعة`, `${num(blocked.length, true)} need${blocked.length === 1 ? "s" : ""} attention`)}
+          </strong>
+        )}
       </p>
       <div className={s.layout}>
         <div>

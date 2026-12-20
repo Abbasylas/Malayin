@@ -1,13 +1,11 @@
 import { cookies } from "next/headers";
-import { equal, isAdmin, sign } from "../../../demo/auth";
+import { equal, isAdmin, sign, trustedOrigin } from "../../../demo/auth";
 export async function GET() {
   return Response.json({ admin: await isAdmin() });
 }
 export async function POST(req: Request) {
   try {
-    const origin = req.headers.get("origin");
-    if (origin && origin !== new URL(req.url).origin)
-      return Response.json({}, { status: 403 });
+    if (!trustedOrigin(req)) return Response.json({}, { status: 403 });
     const body = await req.json();
     const jar = await cookies();
     if (body.logout) {
@@ -16,7 +14,7 @@ export async function POST(req: Request) {
     }
     const password =
       process.env.DEMO_ADMIN_PASSWORD ||
-      (process.env.VERCEL ? "" : "review-local");
+      (process.env.VERCEL ? "" : "malayin123");
     const user = process.env.DEMO_ADMIN_USER || "malayin";
     if (
       !password ||

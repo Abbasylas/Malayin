@@ -107,3 +107,6 @@
   padding: 10px 12px;
   font-size: 14px;
 }
+
+.statusPick { display: inline-grid; gap: 4px; min-width: 240px; font-size: 0.875rem; color: var(--muted); }
+.statusPick select { min-height: 44px; padding-inline: 10px; border: 1px solid var(--control-border); border-radius: 4px; background: var(--paper); color: var(--ink); font-size: 1rem; }

@@ -368,3 +368,12 @@
   }
 }
 .feature img{box-shadow:var(--binding)}
+
+/* Stage 3: labelled view toggle, 44px alphabet targets, aligned toolbar. */
+.viewToggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 12px; border: 1px solid var(--control-border); border-radius: 4px; background: transparent; font-size: 0.9375rem; }
+.viewToggle[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.toolbar > span[role="status"] { margin-inline-end: auto; font-size: 0.9375rem; }
+.toolbar select { min-height: 44px; border: 1px solid var(--control-border); border-radius: 4px; padding-inline: 8px; background: var(--paper); }
+.alphabet button { min-width: 44px; min-height: 44px; }
+.active button { min-height: 36px; }

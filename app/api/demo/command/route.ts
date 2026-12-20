@@ -1,10 +1,8 @@
 import { apply, type Demo, type Command } from "../../../demo/domain";
-import { isAdmin } from "../../../demo/auth";
+import { isAdmin, trustedOrigin } from "../../../demo/auth";
 export async function POST(req: Request) {
   try {
-    const origin = req.headers.get("origin");
-    if (origin && origin !== new URL(req.url).origin)
-      return Response.json({}, { status: 403 });
+    if (!trustedOrigin(req)) return Response.json({}, { status: 403 });
     const text = await req.text();
     if (text.length > 3000000)
       return Response.json(

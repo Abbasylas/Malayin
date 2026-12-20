@@ -1,6 +1,6 @@
 # دار العلم للملايين · Dar El Ilm Lilmalayin
 
-A bilingual Next.js bookstore with a Beirut waterfront illustration, a three-dimensional catalogue and an inquiry checkout. The default language is Arabic. English is available through the header and /en. This is a private development build for publisher review.
+A bilingual Next.js bookstore with a Beirut waterfront illustration, a three-dimensional catalogue and a simulated cash-on-delivery checkout. The default language is Arabic. English is available through the header and /en. This is a private development build for publisher review.
 
 ## Start locally
 
@@ -17,8 +17,8 @@ Open http://localhost:3000/ar or http://localhost:3000/en. For a local-only bind
 
 1. Open Al-Mawrid using the cover or the button. Move through eight publications using the arrows, keyboard or a horizontal swipe. Follow the open spread to its title page.
 2. Search for 5281006066064. Save the result and switch language. Open the wishlist from the toolbar or the mobile menu.
-3. Add a copy, review quantities, then prepare an inquiry. Prices are a historical guide. Stock, edition, delivery and final amount require publisher confirmation.
-4. Without a database the server validates the request and returns draft status. A separate link lets the reader review a WhatsApp draft. Sending is the reader’s decision. Newsletter entries require database storage.
+3. Add a copy, review quantities, then use the two-step checkout (details and delivery, then review). No email is collected. Payment is cash on delivery only and nothing is charged. Delivery is Lebanon only: $3 Beirut, $5 elsewhere. All prices, stock and orders are fictional review data.
+4. The mock backend has no database. The browser keeps the workspace (orders, stock, content edits, uploaded images) in IndexedDB, committed atomically so two tabs cannot oversell a title. A stateless server route validates each command. Track an order by reference on the account page. The administrator signs in at /ar/admin or /en/admin (credentials are server environment variables, see .env.example) to manage orders, stock, content and media, or reset the demo. No email, WhatsApp or payment is ever sent. Newsletter entries are not submitted.
 
 ## Verification and production build
 
@@ -31,17 +31,17 @@ npm run build
 npm start
 ```
 
-Use a second terminal for browser checks described in TESTING.md. See DATABASE.md for the PostgreSQL migration, environment variables and draft behavior. No provider keys are necessary for a local preview.
+Use a second terminal for browser checks described in TESTING.md. DATABASE.md describes the future database design only; the review build uses no database. No provider keys are necessary.
 
 ## Shareable review files
 
-- Run `npm run preview` to create a self-contained sibling HTML file. Open it in a modern browser with JavaScript enabled. Mobile file viewers may block scripts. The file bundles local artwork, the catalogue and React. It uses hash navigation, local drafts and an external archive link. It cannot write to PostgreSQL.
+- Run `npm run preview` to create a self-contained sibling HTML file (hash navigation, bundled artwork, catalogue and React). The mock checkout, tracking and admin-free flows work offline from the browser-local workspace. Mobile file viewers may block scripts. Verify with `node tools/check-preview.mjs`.
 - Install a Playwright Chromium browser with `npx playwright install chromium`. With the production server running, use `npm run capture` to recreate screenshots and `npm run demo` to render a silent walkthrough with FFmpeg. The movie advances the actual WebGL animation frame by frame and holds selected screens for readability. It is unsuitable for timing benchmarks.
 - Set BASE_URL and CHROMIUM_PATH to override defaults. The tools write to the parent directory and replace matching filenames.
 
 ## Deployment checklist for an authorized release
 
-Use a Next.js-compatible Node host with Node 24. Install from the lockfile with npm ci, run npm run build, start npm start and set PORT as required. A server runtime is needed for localized routing and the inquiry API. Static export will omit these capabilities. Provision PostgreSQL and run the migration once before accepting requests. Configure DATABASE_URL in the host's private environment. Never put it in public variables or source control.
+The review build deploys to Vercel from this repository (Node 24). Deployment Protection, the noindex header, the noindex robots tag and the disallow-all robots.txt keep it private. Set DEMO_ADMIN_USER, DEMO_ADMIN_PASSWORD and DEMO_SESSION_SECRET in the host's private environment; never commit them. A public launch is a separate approved environment with a real database, payment provider and legal text.
 
 Confirm the publisher's domain, social links and WhatsApp number. Review rights to the logo, illustration, original covers and historical PDF. Obtain approved current stock, prices, language data, author portraits, biographies and authorized sample pages before claiming availability or publishing them. Have a bilingual editor check the inherited machine-assisted translations. Obtain approved legal text and a consent, retention and deletion process. Configure security headers, TLS, request limits, rate limiting, monitoring and backups. A mail service, fulfillment system and payment provider are separate integrations. No payment credentials or public deployment are included.
 

@@ -53,7 +53,7 @@ const offline = {
         "next/dynamic": `
           import { lazy, Suspense } from 'react'
           export default load => {
-            const Component = lazy(load)
+            const Component = lazy(() => load().then(m => (m && m.default ? m : { default: m })))
             return function Async(props) {
               return <Suspense fallback={null}><Component {...props}/></Suspense>
             }
@@ -109,7 +109,10 @@ const result = await build({
   bundle: true,
   jsx: "automatic",
   jsxImportSource: "preview",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    "process.env.NEXT_PUBLIC_REVIEW_BUILD": '"offline-preview"',
+  },
   loader: {
     ".module.css": "local-css",
     ".woff2": "dataurl",

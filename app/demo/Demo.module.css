@@ -67,7 +67,10 @@
   font: inherit;
 }
 .page button:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  background: #ece5d6;
+  color: #4f4a40;
+  border: 1px dashed var(--control-border);
   cursor: default;
 }
 .page button.primary,
@@ -248,7 +251,7 @@
 }
 .fieldError {
   color: var(--error);
-  font-weight: 500;
+  font-weight: 600;
 }
 .fields input[aria-invalid="true"] {
   border-color: var(--error);
@@ -275,3 +278,15 @@
 .track li[aria-current] {
   font-weight: 700;
 }
+
+/* Stage 4: headings keep clear of the fixed masthead; stronger step marker. */
+.page h1, .page h2, .page [tabindex="-1"] { scroll-margin-top: calc(var(--head, 90px) + 16px); }
+
+/* Stage 4: account tabs, one primary action per panel. */
+.accountBox { max-width: 560px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--control-border); margin-bottom: 20px; flex-wrap: wrap; }
+.tabs button { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 600; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); }
+.accountPanel { display: grid; gap: 14px; }
+.hint { color: var(--muted); font-size: 0.9375rem; margin: 0; }
+.steps { scroll-margin-top: calc(var(--head, 90px) + 12px); }

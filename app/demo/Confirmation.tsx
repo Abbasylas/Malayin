@@ -4,7 +4,9 @@
  * publisher's circular mark with a separate drawn check beside it. The mark image is never altered.
  * Motion is CSS transforms, opacity and SVG strokes only and is skipped under prefers-reduced-motion.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { books } from "../data";
 import type { Order } from "./domain";
 import { digits, orderRef } from "./format";
 import { invoice } from "./invoice";
@@ -25,18 +27,47 @@ function useReducedMotion() {
 }
 
 const tr = (en: boolean, a: string, b: string) => (en ? b : a);
-const DURATION = 2400;
+const HOLD = 350;
+const READY_CAP = 1600;
+const ParcelScene = dynamic(() => import("./ParcelScene"), { ssr: false });
+
+function canRender() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+/** Cover images of the ordered books, bottom of the stack first; catalogue-only artwork, never invented. */
+function coversOf(order: Order) {
+  const out: (string | null)[] = [];
+  for (const line of order.lines)
+    for (let i = 0; i < line.quantity && out.length < 5; i++) {
+      const b = books[line.id];
+      out.push(b?.image ? "/" + b.image + (b.image.endsWith(".webp") ? "" : ".webp") : null);
+    }
+  return out.length ? out : [null];
+}
 
 export function Confirmation({ en, order }: { en: boolean; order: Order }) {
   const reduced = useReducedMotion();
   const head = useRef<HTMLHeadingElement>(null);
+  const section = useRef<HTMLElement>(null);
   const [phase, setPhase] = useState<"parcel" | "done">("parcel");
   const [announce, setAnnounce] = useState("");
+  const [live, setLive] = useState(false);
   const ref = digits(orderRef(order.id), en);
-  const state = reduced ? "done" : phase;
+  const covers = useMemo(() => coversOf(order), [order]);
+  const playing = !reduced && live && phase === "parcel";
+  const state = playing ? "parcel" : "done";
+  const finish = useCallback(() => setPhase("done"), []);
   useEffect(() => {
     head.current?.focus({ preventScroll: true });
-    head.current?.scrollIntoView({
+    // Scroll the whole receipt (stage included) below the header, not just the heading.
+    section.current?.scrollIntoView({
       block: "start",
       behavior: reduced ? "auto" : "smooth",
     });
@@ -49,44 +80,52 @@ export function Confirmation({ en, order }: { en: boolean; order: Order }) {
     );
     // Announce once per confirmation.
   }, []);
+  // The live 3D wrap needs WebGL and motion; anything else shows the finished parcel straight away.
   useEffect(() => {
-    if (reduced) return;
-    const id = setTimeout(() => setPhase("done"), DURATION);
-    return () => clearTimeout(id);
+    if (reduced || !canRender()) {
+      setPhase("done");
+      return;
+    }
+    setLive(true);
+    const cap = setTimeout(() => setPhase((p) => (p === "parcel" && !readyRef.current ? "done" : p)), READY_CAP);
+    return () => clearTimeout(cap);
   }, [reduced]);
+  const readyRef = useRef(false);
+  useEffect(() => {
+    if (!playing) return;
+    const skip = () => finish();
+    document.addEventListener("keydown", skip, true);
+    return () => document.removeEventListener("keydown", skip, true);
+  }, [playing, finish]);
   const base = `/${en ? "en" : "ar"}`;
   return (
-    <section className={s.confirm} data-testid="confirmation" data-phase={state}>
+    <section ref={section} className={s.confirm} data-testid="confirmation" data-phase={state}>
       <p className={s.live} role="status" aria-live="polite">
         {announce}
       </p>
+      {playing && (
+        <div
+          className={s.screen}
+          data-testid="parcel"
+          data-animated=""
+          aria-hidden="true"
+          onPointerDown={finish}
+        >
+          <ParcelScene
+            covers={covers}
+            onReady={() => (readyRef.current = true)}
+            onDone={() => setTimeout(finish, HOLD)}
+          />
+          <button type="button" className={s.skip} onClick={finish} aria-label={tr(en, "تخطي الحركة", "Skip the animation")}>
+            {tr(en, "تخطي", "Skip")}
+          </button>
+        </div>
+      )}
       <div className={s.stage} aria-hidden="true" data-testid="confirm-stage">
-        {!reduced && (
-          <svg
-            className={s.parcel}
-            viewBox="0 0 160 130"
-            data-testid="parcel"
-            data-animated=""
-          >
-            <g className={s.books}>
-              <rect x="40" y="38" width="22" height="46" rx="2" className={s.bookA} />
-              <rect x="64" y="30" width="20" height="54" rx="2" className={s.bookB} />
-              <rect x="86" y="42" width="30" height="42" rx="2" className={s.bookC} />
-            </g>
-            <rect x="26" y="70" width="108" height="48" rx="3" className={s.box} />
-            <g className={s.lid}>
-              <rect x="22" y="56" width="116" height="20" rx="3" className={s.lidShape} />
-            </g>
-            <path d="M80 56V118" className={s.band} pathLength={1} />
-            <path d="M26 94H134" className={s.band2} pathLength={1} />
-            <g className={s.bow}>
-              <path d="M80 56C66 40 56 52 80 56C104 52 94 40 80 56Z" className={s.bowShape} />
-            </g>
-          </svg>
-        )}
+        <img className={s.still} src="/parcel.webp" alt="" width={220} height={187} />
         <div className={s.mark} data-testid="mark">
           {/* The publisher's mark is shown unchanged; the check is a separate overlay. */}
-          <img src="/logo.jpg.webp" alt="" width={84} height={84} />
+          <img src="/logo.jpg.webp" alt="" width={64} height={64} />
           <svg className={s.check} viewBox="0 0 40 40" data-testid="check">
             <circle cx="20" cy="20" r="18" className={s.checkDisc} />
             <path d="M11 21l6 6 12-14" className={s.checkMark} pathLength={1} />

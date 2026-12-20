@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Order lifecycle, tracking, simulated notifications and the confirmation animation.
 // Everything is the browser-local demo workspace; no email, payment or database is involved.
-const password = process.env.DEMO_ADMIN_PASSWORD ?? "review-local";
+const password = process.env.DEMO_ADMIN_PASSWORD ?? "malayin123";
 const L = {
   en: {
     add: "Add to cart",
@@ -119,7 +119,7 @@ test("Guest order is advanced by the administrator and tracked by the customer, 
   await expect(page.getByTestId("mark").locator('img[src="/logo.jpg.webp"]')).toBeAttached();
   await expect(page.getByTestId("check")).toBeAttached();
   await expect(page.getByTestId("confirmation")).toHaveAttribute("data-phase", "done", {
-    timeout: 4_000,
+    timeout: 8_000,
   });
   expect(Date.now() - started).toBeGreaterThan(0);
 
@@ -136,7 +136,7 @@ test("Guest order is advanced by the administrator and tracked by the customer, 
   await adminLogin(page);
   const admin = card(page, ref);
   for (const step of ["Confirmed", "Preparing", "Out for delivery", "Delivered"]) {
-    await admin.getByRole("button", { name: step, exact: true }).click();
+    await admin.getByLabel("Order status").selectOption({ label: step });
     await expect(admin.getByTestId("order-status")).toHaveText(step);
   }
   await expect(admin.getByTestId("cod-status")).toContainText("Collected");
@@ -163,17 +163,28 @@ test("Guest order is advanced by the administrator and tracked by the customer, 
 
   // Administrator rejects once (back to Delivered), the customer asks again, then approval and receipt.
   await adminLogin(page);
-  await card(page, ref).getByRole("button", { name: "Decline request" }).click();
+  await card(page, ref).getByLabel("Order status").selectOption({ label: "Decline request" });
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Delivered");
   await go(page, `/en/account?order=${ref}`);
   await page.getByTestId("request-return").click();
   await page.getByTestId("confirm-request").click();
   await expect(page.getByTestId("order-status")).toHaveText("Return requested");
   await adminLogin(page);
-  await card(page, ref).getByRole("button", { name: "Approve return" }).click();
-  await card(page, ref).getByRole("button", { name: "Mark return received" }).click();
+  await card(page, ref).getByLabel("Order status").selectOption({ label: "Approve return" });
+  await card(page, ref).getByLabel("Order status").selectOption({ label: "Mark return received" });
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Returned");
   await expect(card(page, ref).getByTestId("refund-status")).toContainText("Refunded (simulated)");
+});
+
+test("The administrator can pick any status, including jumping ahead and stepping back", async ({ page }) => {
+  const ref = await placeOrder(page, "en");
+  await adminLogin(page);
+  const admin = card(page, ref);
+  await admin.getByLabel("Order status").selectOption({ label: "Delivered" });
+  await expect(admin.getByTestId("order-status")).toHaveText("Delivered");
+  await admin.getByLabel("Order status").selectOption({ label: "Preparing" });
+  await expect(admin.getByTestId("order-status")).toHaveText("Preparing");
+  await expect(admin.getByLabel("Order status").locator("option")).toHaveCount(10); // placeholder + the nine other statuses
 });
 
 test("Approved cancellation restores stock exactly once and a rejection keeps it held", async ({
@@ -195,7 +206,7 @@ test("Approved cancellation restores stock exactly once and a rejection keeps it
 
   // Reject: order returns to Placed, stock unchanged.
   await adminLogin(page);
-  await card(page, ref).getByRole("button", { name: "Decline request" }).click();
+  await card(page, ref).getByLabel("Order status").selectOption({ label: "Decline request" });
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Placed");
   expect(await stockOfFirstBook(page)).toBe(held);
 
@@ -205,10 +216,10 @@ test("Approved cancellation restores stock exactly once and a rejection keeps it
   await page.getByTestId("confirm-request").click();
   await expect(page.getByTestId("order-status")).toHaveText("Cancellation requested");
   await adminLogin(page);
-  await card(page, ref).getByRole("button", { name: "Approve cancellation" }).click();
+  await card(page, ref).getByLabel("Order status").selectOption({ label: "Approve cancellation" });
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Cancelled");
   expect(await stockOfFirstBook(page)).toBe(held! + 1);
-  await expect(card(page, ref).getByRole("button", { name: "Approve cancellation" })).toHaveCount(0);
+  await expect(card(page, ref).getByLabel("Order status").locator("option", { hasText: "Approve cancellation" })).toHaveCount(0);
   await page.reload();
   await expect(card(page, ref).getByTestId("order-status")).toHaveText("Cancelled");
   expect(await stockOfFirstBook(page)).toBe(held! + 1);
@@ -219,11 +230,13 @@ test("Customers see only their own orders and can sign out", async ({ page }) =>
   const ref = await placeOrder(page, "en");
   await go(page, "/en/account");
   // The demo account (a different customer) does not list this guest order.
-  await page.getByRole("button", { name: "Enter demo account" }).click();
+  await page.getByRole("tab", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Use the ready-made demo account" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(page.getByTestId("order").first()).toBeVisible();
   await expect(page.getByTestId("order").filter({ hasText: ref })).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("tab", { name: "Track an order" }).click();
   await page.getByLabel("Order reference (e.g. ML-00000000)").fill("ML-00000000");
   await page.getByRole("button", { name: "Track order", exact: true }).click();
   await expect(page.getByRole("alert").first()).toContainText("No order with this reference");
@@ -242,7 +255,7 @@ for (const lang of ["ar", "en"] as const) {
       const ref = await placeOrder(page, lang);
       await expect(page.getByTestId("parcel")).toBeAttached();
       await expect(page.getByTestId("confirmation")).toHaveAttribute("data-phase", "done", {
-        timeout: 4_000,
+        timeout: 8_000,
       });
       if (lang === "ar") expect(ref).toMatch(/[٠-٩]/);
       await overflow(page);
@@ -254,7 +267,7 @@ for (const lang of ["ar", "en"] as const) {
       await shot(page, `track-${lang}-${width}`);
 
       await adminLogin(page);
-      await card(page, latin(ref)).getByRole("button", { name: "Confirmed", exact: true }).click();
+      await card(page, latin(ref)).getByLabel("Order status").selectOption({ label: "Confirmed" });
       await page.getByRole("button", { name: /^outbox$/i }).click();
       await expect(page.getByTestId("outbox")).toBeVisible();
       await overflow(page);

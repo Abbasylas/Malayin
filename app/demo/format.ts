@@ -50,3 +50,23 @@ export function orderRef(id: string) {
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
   return "ML-" + String((h >>> 0) % 100000000).padStart(8, "0");
 }
+
+/** Plural-aware phrase. Arabic uses singular / dual / 3-10 plural / 11+ singular accusative forms. */
+export function plural(
+  n: number,
+  en: boolean,
+  forms: { en: [string, string]; ar: [string, string, string, string] },
+) {
+  if (en) return `${num(n, true)} ${n === 1 ? forms.en[0] : forms.en[1]}`;
+  if (n === 1) return forms.ar[0];
+  if (n === 2) return forms.ar[1];
+  return `${num(n, false)} ${n >= 3 && n <= 10 ? forms.ar[2] : forms.ar[3]}`;
+}
+/** "3 copies" / "نسخة واحدة". */
+export const copies = (n: number, en: boolean) =>
+  plural(n, en, { en: ["copy", "copies"], ar: ["نسخة واحدة", "نسختان", "نسخ", "نسخة"] });
+/** "2 titles" / "عنوانان". */
+export const titles = (n: number, en: boolean) =>
+  plural(n, en, { en: ["title", "titles"], ar: ["عنوان واحد", "عنوانان", "عناوين", "عنواناً"] });
+/** Badge text capped at 99+, localized digits. */
+export const badge = (n: number, en: boolean) => (n > 99 ? num(99, en) + "+" : num(n, en));

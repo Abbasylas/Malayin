@@ -23,7 +23,7 @@ node tests/capture.mjs
 - Set `SCREENSHOT_DIR` to choose a capture folder. The default is `../proof`. Existing screenshots with matching names will be replaced.
 - The capture script records both full pages and the first viewport. Its mid-turn frame is timing-dependent. Inspect the opening manually when GPU speed varies.
 - The hero test requires WebGL2. A separate journey disables it and requests reduced motion.
-- The checkout test intercepts the valid submission, checks its payload and displays an unsent draft. The server-side tests send deliberately invalid data to the local API. Neither test opens WhatsApp, sends a message or initiates payment.
+- Checkout tests place fictional cash-on-delivery orders in the browser-local workspace, check totals, localized digits, stock changes, tracking and the PDF invoice. `concurrency.spec.ts` submits from two tabs and the origin guard. Server tests send deliberately invalid data to the demo command route. No test sends email or WhatsApp or starts a payment.
 
 ## Mobile audit
 

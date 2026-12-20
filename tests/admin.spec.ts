@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Administration slice. Each test runs in a fresh browser context, so it starts from the
  * seeded sample workspace. Run every flow in English at 1440px and in Arabic at 390px.
  */
-const PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "review-local";
+const PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "malayin123";
 const modes = [
   { lang: "en", en: true, width: 1440 },
   { lang: "ar", en: false, width: 390 },
@@ -244,6 +244,7 @@ for (const m of modes) {
       await expect(page.getByTestId("media-login")).toContainText(m.en ? "Uploaded image" : "صورة مرفوعة");
       // The uploaded image is the account login background; the hero uses the chosen artwork.
       await page.goto(`/${m.lang}/account`);
+      await page.getByRole("tab", { name: m.en ? "Sign in" : "تسجيل الدخول" }).click();
       await expect
         .poll(() => page.locator('main [style*="blob:"]').count(), { timeout: 8000 })
         .toBeGreaterThan(0);

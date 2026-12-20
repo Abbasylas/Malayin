@@ -51,11 +51,16 @@ try {
       .first()
       .click();
     await page.getByText("Checkout", { exact: true }).first().click();
-    await page.locator("main input[name=name]").fill("Offline Reader");
-    await page.locator("main input[name=city]").fill("Beirut");
-    await page.locator("main input[name=email]").fill("reader@example.com");
-    await page.getByRole("button", { name: "Prepare inquiry" }).click();
-    await page.getByText(/Draft only/).waitFor();
+    await page.getByRole("button", { name: "Fill sample details" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Place demo order" }).click();
+    await page
+      .getByRole("heading", { name: "Demo order confirmed" })
+      .waitFor();
+    // Reload: the order must persist in the browser-local workspace.
+    await page.reload();
+    await page.getByTestId("search").waitFor();
     await click("search");
     await page.locator("dialog[open] input").fill("Gibran");
     await page.locator("dialog[open] input").press("Enter");

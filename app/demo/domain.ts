@@ -395,23 +395,45 @@ export function canCancel(o: Order) {
 }
 export type AdminAction = {
   status: Status;
-  kind: "advance" | "approve" | "reject";
+  kind: "advance" | "approve" | "reject" | "set";
 };
-/** What the administrator may do next with an order. */
+/** Every lifecycle status, in the order an order normally moves through them. */
+export const allStatuses: Status[] = [
+  "placed",
+  "confirmed",
+  "preparing",
+  "dispatched",
+  "delivered",
+  "cancel-requested",
+  "cancelled",
+  "return-requested",
+  "return-approved",
+  "returned",
+];
+/**
+ * What the administrator may do with an order. The contextual next steps (advance, approve, decline)
+ * come first; every other status follows so the administrator can also jump or step back.
+ */
 export function adminActions(o: Order): AdminAction[] {
-  if (o.status === "cancel-requested")
-    return [
-      { status: "cancelled", kind: "approve" },
-      { status: priorStatus(o), kind: "reject" },
-    ];
-  if (o.status === "return-requested")
-    return [
-      { status: "return-approved", kind: "approve" },
-      { status: "delivered", kind: "reject" },
-    ];
-  return nextStatuses(o.status)
-    .filter((x) => !requestStatuses.includes(x))
-    .map((status) => ({ status, kind: "advance" as const }));
+  const first: AdminAction[] =
+    o.status === "cancel-requested"
+      ? [
+          { status: "cancelled", kind: "approve" },
+          { status: priorStatus(o), kind: "reject" },
+        ]
+      : o.status === "return-requested"
+        ? [
+            { status: "return-approved", kind: "approve" },
+            { status: "delivered", kind: "reject" },
+          ]
+        : nextStatuses(o.status)
+            .filter((x) => !requestStatuses.includes(x))
+            .map((status) => ({ status, kind: "advance" as const }));
+  const taken = new Set(first.map((a) => a.status));
+  const rest = allStatuses
+    .filter((status) => status !== o.status && !taken.has(status))
+    .map((status) => ({ status, kind: "set" as const }));
+  return [...first, ...rest];
 }
 /** Whether the customer may open a request for this order right now. */
 export function customerRequest(
@@ -574,7 +596,7 @@ export function apply(
     const isRequest = requestStatuses.includes(c.status);
     let rejected = false;
     if (admin) {
-      // Administrators advance, approve or reject. They never file customer requests.
+      // Administrators may set any other status; approve/decline keep their own meaning.
       const ok = adminActions(o).find((a) => a.status === c.status);
       if (!ok) throw Error("Invalid transition");
       rejected = ok.kind === "reject";
@@ -592,22 +614,36 @@ export function apply(
     o.events.push(
       rejected ? { status: target, at: now, note: "rejected" } : { status: target, at: now },
     );
-    if (target === "delivered" && !rejected) {
-      o.deliveredAt = now;
-      o.cod = { state: "collected", at: now };
-    }
-    if (target === "return-approved") o.refund = { state: "pending" };
-    if (target === "cancelled") o.cod = { state: "void" };
-    if (target === "cancelled" || target === "returned") {
-      // Put stock back exactly once for this order.
-      if (!o.stockReleased) {
-        for (const line of o.lines) {
-          const p = product(s, line.id);
-          if (p) s.products[p.id] = { ...p, stock: p.stock + line.quantity };
-        }
-        o.stockReleased = true;
+    const delivered = ["delivered", "return-requested", "return-approved", "returned"];
+    if (target === "delivered" && !rejected) o.deliveredAt = now;
+    if (!delivered.includes(target)) delete o.deliveredAt;
+    // Cash on delivery and refund follow the status, forwards or backwards. No money moves.
+    if (delivered.includes(target)) o.cod = o.cod?.state === "collected" && !(target === "delivered" && !rejected) ? o.cod : { state: "collected", at: now };
+    else o.cod = target === "cancelled" ? { state: "void" } : { state: "pending" };
+    o.refund =
+      target === "returned"
+        ? { state: "refunded", at: now }
+        : target === "return-approved"
+          ? { state: "pending" }
+          : { state: "none" };
+    // Stock is held for every status except cancelled and returned; keep it exactly in step.
+    const release = target === "cancelled" || target === "returned";
+    if (release && !o.stockReleased) {
+      for (const line of o.lines) {
+        const p = product(s, line.id);
+        if (p) s.products[p.id] = { ...p, stock: p.stock + line.quantity };
       }
-      if (target === "returned") o.refund = { state: "refunded", at: now };
+      o.stockReleased = true;
+    } else if (!release && o.stockReleased) {
+      for (const line of o.lines) {
+        const p = product(s, line.id);
+        if (!p || p.stock < line.quantity) throw Error("Unavailable: not enough stock to reopen this order");
+      }
+      for (const line of o.lines) {
+        const p = product(s, line.id)!;
+        s.products[p.id] = { ...p, stock: p.stock - line.quantity };
+      }
+      delete o.stockReleased;
     }
     if (rejected) delete o.prior;
     (s.notifications ??= []).push(

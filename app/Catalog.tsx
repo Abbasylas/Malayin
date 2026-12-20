@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   BookOpen,
-  LayoutGrid,
   Search,
   SlidersHorizontal,
   X,
@@ -486,11 +485,9 @@ export default function Catalog({ page, id, en }: Props) {
               ))}
             </select>
             <button
-              aria-label={
-                spread
-                  ? t("عرض الشبكة", "Grid view")
-                  : t("عرض الصفحات", "Spread view")
-              }
+              className={s.viewToggle}
+              data-testid="view-toggle"
+              aria-pressed={spread}
               onClick={() =>
                 set({
                   view: spread ? "" : "reader",
@@ -498,7 +495,8 @@ export default function Catalog({ page, id, en }: Props) {
                 })
               }
             >
-              {spread ? <LayoutGrid size={20} /> : <BookOpen size={20} />}
+              <BookOpen size={18} aria-hidden="true" />
+              <span>{t("عرض الصفحات", "Spread view")}</span>
             </button>
           </>
         )}
