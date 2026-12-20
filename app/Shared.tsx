@@ -16,7 +16,8 @@ import {
 } from "./data";
 import {useDemo} from "./demo/store";
 import {product} from "./demo/domain";
-import { Heart, Plus, Check } from "lucide-react";
+import { Heart, Plus, Check, ShoppingBag } from "lucide-react";
+import { usd, num, copies } from "./demo/format";
 type Shop = {
   en: boolean;
   bag: Bag;
@@ -106,6 +107,8 @@ export function Card({ i }: { i: number }) {
     p = en ? "/en" : "/ar",
     wish = wishes.includes(i);
   const demo=useDemo(); const offer=product(demo,i);
+  const [note, setNote] = useState("");
+  const atLimit = !!offer && (bag[i] || 0) >= offer.stock;
   return (
     <article className="edition">
       <a href={p + "/book/" + i}>
@@ -133,33 +136,58 @@ export function Card({ i }: { i: number }) {
       )}
       <div className="cost">
         <div>
-          {offer?.cents ? (
-            <bdi>
-              {new Intl.NumberFormat(en ? "en-US" : "ar-LB", {
-                style: "currency",
-                currency: "USD",
-              }).format(offer.cents/100)}
-            </bdi>
-          ) : null}
-          <small>{offer?.cents ? (en ? "Demo stock: " : "مخزون تجريبي: ")+offer.stock : en?"Request quotation":"طلب عرض سعر"}</small>
+          {offer?.cents ? <bdi data-testid={"price-" + i}>{usd(offer.cents, en)}</bdi> : null}
+          <small>
+            {!offer?.cents
+              ? en ? "Request quotation" : "طلب عرض سعر"
+              : offer.archived
+                ? en ? "Archived · unavailable" : "مؤرشف · غير متاح"
+                : offer.stock < 1
+                  ? en ? "Out of stock" : "نفدت النسخ"
+                  : (en ? "Demo stock: " : "مخزون تجريبي: ") + num(offer.stock, en)}
+          </small>
         </div>
-        <button
-          aria-label={(en ? "Add to cart · " : "أضف إلى السلة · ") + b.title[l]}
-          disabled={!offer?.cents || offer.archived || (bag[i]||0)>=offer.stock}
-          onClick={() =>
-            setBag((old) => ({ ...old, [i]: Math.min(99, (old[i] || 0) + 1) }))
-          }
-        >
-          {bag[i] ? (
-            <>
-              <Check size={15} />
-              {bag[i]}
-            </>
-          ) : (
-            <Plus size={19} />
-          )}
-        </button>
+        {!offer?.cents ? (
+          <a className="bagAct quote" href={p + "/book/" + i} aria-label={(en ? "Request a demo quotation · " : "اطلب عرض سعر تجريبي · ") + b.title[l]}>
+            {en ? "Quote" : "عرض سعر"}
+          </a>
+        ) : (
+          <button
+            className={"bagAct" + (bag[i] ? " in" : "")}
+            data-testid={"bag-" + i}
+            aria-label={
+              offer.archived || offer.stock < 1
+                ? (en ? "Unavailable · " : "غير متاح · ") + b.title[l]
+                : atLimit
+                  ? (en ? `All ${num(offer.stock, en)} available copies are in your bag · ` : `كل النسخ المتاحة (${num(offer.stock, en)}) في السلة · `) + b.title[l]
+                  : bag[i]
+                    ? (en ? `${copies(bag[i], en)} in bag. Add one more · ` : `${copies(bag[i], en)} في السلة. أضف نسخة · `) + b.title[l]
+                    : (en ? "Add one copy to bag · " : "أضف نسخة إلى السلة · ") + b.title[l]
+            }
+            disabled={offer.archived || offer.stock < 1 || atLimit}
+            onClick={() => {
+              if (atLimit) return;
+              const next = Math.min(99, offer.stock, (bag[i] || 0) + 1);
+              setBag((old) => ({ ...old, [i]: Math.min(99, offer.stock, (old[i] || 0) + 1) }));
+              setNote(en ? `${copies(next, en)} in bag.` : `${copies(next, en)} في السلة.`);
+            }}
+          >
+            {bag[i] ? (
+              <>
+                <Check size={16} aria-hidden="true" />
+                <span>{num(bag[i], en)}</span>
+                <Plus size={13} aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                <ShoppingBag size={18} aria-hidden="true" />
+                <Plus size={13} aria-hidden="true" />
+              </>
+            )}
+          </button>
+        )}
       </div>
+      <span className="sr" role="status" aria-live="polite">{note}</span>
     </article>
   );
 }

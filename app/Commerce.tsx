@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Card, Binding, useShop } from "./Shared";
 import { CartView } from "./demo/Cart";
-import { num, usd } from "./demo/format";
+import { copies, num, usd } from "./demo/format";
 import { books, brand, bios, pair, type Bag } from "./data";
 import { validEmail, validLine } from "./validation";
 import s from "./Commerce.module.css";
@@ -224,9 +224,18 @@ function Product({ en, i }: { en: boolean; i: number }) {
               English titles and summaries include editorial translations.
             </small>
           )}
-          {summary[l] && <p className={s.summary}>{summary[l]}</p>}
           <div className={s.offer}>
             <strong>{price(amount)}</strong>
+            {offer && amount > 0 && (
+              <p className={s.availability} data-testid="availability">
+                {offer.archived
+                  ? t("مؤرشف · غير متاح", "Archived · unavailable")
+                  : offer.stock < 1
+                    ? t("نفدت النسخ", "Out of stock")
+                    : t("مخزون تجريبي: ", "Demo stock: ") + num(offer.stock, en) +
+                      ((bag[i] || 0) > 0 ? " · " + copies(bag[i], en) + t(" في السلة", " in bag") : "")}
+              </p>
+            )}
             {e.juniorPrice &&
               e.generalPrice &&
               e.juniorPrice !== e.generalPrice && (
@@ -235,7 +244,7 @@ function Product({ en, i }: { en: boolean; i: number }) {
                   {price(Number(e.juniorPrice))}
                 </p>
               )}
-            <p>
+            <p className={s.fine}>
               {t(
                 "يؤكّد الناشر السعر والتوافر قبل الشراء.",
                 "Historical price for demonstration. Stock is simulated.",
@@ -278,6 +287,7 @@ function Product({ en, i }: { en: boolean; i: number }) {
               <span role="status">{copied}</span>
             </div>
           </div>
+          {summary[l] && <p className={s.summary}>{summary[l]}</p>}
           <details open className={s.facts}>
             <summary>{t("عن الكتاب", "Edition details")}</summary>
             <dl>

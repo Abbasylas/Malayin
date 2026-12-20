@@ -39,14 +39,18 @@
   text-decoration-thickness: 2px;
 }
 .page h1 {
-  font-size: clamp(2.4rem, 6.1vw, 5.6rem);
-  margin-block: 1.3rem clamp(28px, 4vw, 66px);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: var(--fs-title);
+  line-height: 1.2;
+  margin-block: 1.3rem clamp(24px, 3vw, 48px);
   text-wrap: balance;
-  max-width: 21ch;
+  max-width: 22ch;
 }
+.page p, .page li { max-width: var(--measure); line-height: 1.7; }
 .page h1:lang(ar) {
   max-width: none;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 .city {
   width: 100%;

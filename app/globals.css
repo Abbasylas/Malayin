@@ -1554,3 +1554,88 @@ main.interior { min-height: 100svh; }
 .sheet form.finder button { order: -1; display: grid; place-items: center; width: 32px; height: 32px; color: var(--ink); }
 .sheet form.finder button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
 .menuWindow .suggest { max-width: 720px; margin-inline: auto; }
+
+/* ===== Design system v2: tokens, type roles, controls (review plan stage 2) ===== */
+:root {
+  /* Decorative hairlines stay light; control outlines meet 3:1 non-text contrast (#8b806c = 3.7:1 on paper). */
+  --control-border: #8b806c;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --measure: 66ch;
+  --fs-title: clamp(2rem, 1.2rem + 3.4vw, 3.5rem);
+  --fs-section: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  --fs-card: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --fs-ui: 1rem;
+  --fs-small: 0.875rem;
+  font-synthesis: none; /* never fake bold/italic: only genuine font weights are drawn */
+}
+html { font-variant-numeric: lining-nums; }
+.tools sup, .cost, .num, td, th, output { font-variant-numeric: tabular-nums lining-nums; }
+:root input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+:root select,
+:root textarea {
+  border-color: var(--control-border);
+}
+:root input::placeholder, :root textarea::placeholder { color: #6d675c; opacity: 1; }
+:root button:disabled { opacity: 1; color: #6d675c; }
+/* Readable secondary text: nothing below 13px, important facts 16px+. */
+.brand small { font-size: 13px; }
+.cost { font-size: 1.0625rem; }
+.cost small { font-size: 0.875rem; line-height: 1.5; color: var(--muted); font-weight: 400; }
+.writer, .duo p, .rowbook small { font-size: 0.9375rem; }
+@media (max-width: 520px) {
+  .brand small { display: none; }
+  .cost { font-size: 1rem; }
+}
+/* Touch targets: at least 44px for primary controls. */
+.save { width: 44px; height: 44px; display: grid; place-items: center; }
+.cost button { min-width: 44px; min-height: 44px; }
+.tools > * { min-height: 44px; }
+
+/* ===== Navigation badge and card bag action (stage 3) ===== */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tools sup {
+  inset-inline-end: 0;
+  right: auto;
+  top: 2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  font: 600 12px/20px var(--body);
+  text-align: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+[lang="ar"] .tools sup { font-size: 13px; }
+.cost .bagAct, .cost a.bagAct {
+  width: auto; height: auto; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  min-width: 44px; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--control-border); border-radius: 4px; background: transparent; color: var(--ink);
+  font: 600 15px/1 var(--body);
+}
+.cost .bagAct.in { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.cost .bagAct.in:hover { color: var(--paper); }
+.cost .bagAct:disabled:not(.in) { border-style: dashed; }
+.cost .bagAct.quote { text-decoration: none; font-size: 14px; }
+
+/* ===== Search dialog and menu hierarchy (stage 3) ===== */
+.menuWindow .sheet { padding-top: clamp(56px, 9vh, 96px); }
+.sheetTitle { font: 400 var(--fs-section)/1.3 var(--display); max-width: 720px; margin: 0 auto 4px; }
+.sheetHint { max-width: 720px; margin: 0 auto 16px; color: var(--muted); font-size: 0.9375rem; }
+.suggest a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; }
+.suggest a img, .suggest .thumb { width: 36px; height: 52px; object-fit: cover; flex: none; background: #efe6d6; border: 1px solid var(--line); }
+.suggest a span small { display: block; }
+.suggest .all { font-weight: 600; color: var(--accent); min-height: 48px; }
+.suggest .none { padding: 16px 0; color: var(--muted); }
+.columns .adminLink { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.9375rem; color: var(--muted); }
+.menuWindow .quit { min-width: 44px; min-height: 44px; }
+.pager b { font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.pager button { min-width: 44px; min-height: 44px; }
+.cost .bagAct svg { width: 20px; height: 20px; flex: none; }
+.cost .bagAct svg:last-child { width: 13px; height: 13px; }

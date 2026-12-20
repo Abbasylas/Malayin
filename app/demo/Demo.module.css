@@ -248,7 +248,7 @@
 }
 .fieldError {
   color: var(--error);
-  font-weight: 500;
+  font-weight: 600;
 }
 .fields input[aria-invalid="true"] {
   border-color: var(--error);

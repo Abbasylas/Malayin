@@ -1,6 +1,7 @@
 "use client";
 import {
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -18,7 +19,7 @@ import {
   BookOpen,
   Globe2,
   MoveUpRight,
-  UserRound,
+  KeyRound,
 } from "lucide-react";
 import {
   books,
@@ -33,7 +34,8 @@ import Imprint from "./Imprint";
 import { heroReducer, initialHero, visualOpen, type HeroAction } from "./heroMachine";
 import Volume from "./Volume";
 import {useDemo,useMediaUrl} from "./demo/store";
-import {product} from "./demo/domain";
+import {product, sourceCount} from "./demo/domain";
+import {badge, copies, num} from "./demo/format";
 import {useCopy} from "./demo/content";
 import {contentIndex} from "./demo/contentRegistry";
 const DemoCheckout = dynamic(() => import("./demo/Views").then(m=>m.Checkout));
@@ -72,6 +74,7 @@ function Header({
   const { t, c, l, p, en } = useLocale(),
     { bag, wishes } = useShop(),
     count = Object.values(bag).reduce((a, b) => a + b, 0);
+  const demo = useDemo();
   const [solid, S] = useState(false),
     [panel, P] = useState(""),
     [query, Q] = useState("");
@@ -89,6 +92,23 @@ function Header({
       if (panel === "search") search.current?.focus();
     } else modal.current?.close();
   }, [panel]);
+  const suggestions = useMemo(() => {
+    const q = normalize(query);
+    if (!q) return [];
+    const found: { id: number; title: Pair; author: Pair; image?: string }[] = [];
+    for (const b of books) {
+      if (found.length >= 6) break;
+      if (b.entry.demo || demo.products[b.i]?.archived || !b.search.includes(q)) continue;
+      found.push({ id: b.i, title: b.title, author: b.author, image: b.image ? "/" + b.image + (b.image.endsWith(".webp") ? "" : ".webp") : undefined });
+    }
+    for (const pr of Object.values(demo.products)) {
+      if (found.length >= 6) break;
+      if (pr.id < sourceCount || pr.archived) continue;
+      if (normalize([pr.title[0], pr.title[1], pr.author[0], pr.author[1], pr.code].join(" ")).includes(q))
+        found.push({ id: pr.id, title: pr.title, author: pr.author });
+    }
+    return found;
+  }, [query, demo]);
   const nav = ["browse", "authors", "children", "about", "contact"];
   const menuKey = (a: string) => "menu-" + (a === "browse" ? "books" : a);
   const list = nav.map((a) => (
@@ -162,7 +182,7 @@ function Header({
               aria-label={t("دخول المشرف", "Admin login")}
               title={t("دخول المشرف", "Admin login")}
             >
-              <UserRound />
+              <KeyRound />
             </a>
             <a
               className="desk"
@@ -171,9 +191,13 @@ function Header({
             >
               <Heart fill={wishes.length ? "currentColor" : "none"} />
             </a>
-            <a aria-label={t("السلة", "Cart") + " " + count} href={p + "/cart"}>
+            <a
+              data-testid="cart-link"
+              aria-label={count ? t("السلة، ", "Cart, ") + copies(count, en) : t("السلة (فارغة)", "Cart (empty)")}
+              href={p + "/cart"}
+            >
               <ShoppingBag />
-              {count > 0 && <sup>{count}</sup>}
+              {count > 0 && <sup aria-hidden="true" data-testid="cart-badge">{badge(count, en)}</sup>}
             </a>
             <button
               data-testid="locale"
@@ -207,6 +231,8 @@ function Header({
           </button>
           {panel === "search" ? (
             <>
+              <h2 className="sheetTitle">{t("البحث في الكتب والمؤلفين", "Search books and authors")}</h2>
+              <p className="sheetHint">{t("اكتب عنواناً أو اسم مؤلف أو رقماً دولياً أو رمز الكتاب.", "Type a title, author, ISBN or catalogue code.")}</p>
               <form className="finder" role="search" action={p + "/search"} method="get">
                 <input
                   ref={search}
@@ -226,19 +252,19 @@ function Header({
                 </button>
               </form>
               {normalize(query) && (
-                <div className="suggest">
-                  {books
-                    .filter(
-                      (b) =>
-                        !b.entry.demo && b.search.includes(normalize(query)),
-                    )
-                    .slice(0, 5)
-                    .map((b) => (
-                      <a key={b.i} href={p + "/book/" + b.i}>
-                        {b.title[l]} <small>{b.author[l]}</small>
-                      </a>
-                    ))}
-                  <a href={p + "/search?q=" + encodeURIComponent(query)}>
+                <div className="suggest" role="region" aria-live="polite" aria-label={t("اقتراحات", "Suggestions")}>
+                  {suggestions.length === 0 && (
+                    <p className="none">{t("لا نتائج مطابقة. جرّب كلمة أقصر أو اسم المؤلف.", "No matching books. Try a shorter word or the author's name.")}</p>
+                  )}
+                  {suggestions.map((r) => (
+                    <a key={r.id} href={p + "/book/" + r.id}>
+                      {r.image ? <img src={r.image} alt="" width={36} height={52} loading="lazy" /> : null}
+                      <span>
+                        {r.title[l]} <small>{r.author[l]}</small>
+                      </span>
+                    </a>
+                  ))}
+                  <a className="all" href={p + "/search?q=" + encodeURIComponent(query)}>
                     {t("كل النتائج", "All results")}
                   </a>
                 </div>
@@ -249,7 +275,8 @@ function Header({
               <div>
                 {list}
                 <a href={p + "/wishlist"}>{t("المفضلة", "Wishlist")}</a>
-                <a href={p + "/admin"}>{t("دخول المشرف", "Admin login")}</a>
+                <a href={p + "/account"} aria-current={page === "account" ? "page" : undefined}>{t("حسابي وتتبع الطلب", "My account & order tracking")}</a>
+                <a className="adminLink" href={p + "/admin"}>{t("دخول المشرف (للمراجعة)", "Admin sign-in (review)")}</a>
               </div>
               <div>
                 <a href={p + "/collections"}>{c("menu-collections")}</a>
@@ -283,7 +310,7 @@ function Header({
     </>
   );
 }
-import { pair } from "./data";
+import { pair, type Pair } from "./data";
 const labels = (i: number, l: number) => pair(books[i].entry.topic)[l];
 const featured = [1, 0, 2, 4, 6, 5, 7, 3];
 function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "initialSpread">) {
@@ -583,12 +610,12 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
           >
             <Prev />
           </button>
-          <bdi dir="ltr">
-            0{pos + 1}
-            <span>
+          <bdi dir="ltr" role="group" aria-label={t(`الكتاب ${num(pos + 1, false)} من ${num(8, false)}`, `Book ${pos + 1} of 8`)}>
+            <b aria-hidden="true">{num(pos + 1, en).padStart(2, en ? "0" : "٠")}</b>
+            <span aria-hidden="true">
               <i style={{ width: (pos + 1) * 12.5 + "%" }} />
             </span>
-            08
+            <b aria-hidden="true">{num(8, en).padStart(2, en ? "0" : "٠")}</b>
           </bdi>
           <button
             data-testid="next-book"
