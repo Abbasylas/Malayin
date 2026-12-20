@@ -1,8 +1,11 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowUpLeft } from "lucide-react";
 import { links, type Pair } from "./data";
 import styles from "./Editorial.module.css";
+import { useCopy } from "./demo/content";
+import { contentIndex, policies, policyHeading } from "./demo/contentRegistry";
 
 type Edition = { en: boolean };
 type Article = {
@@ -115,56 +118,6 @@ const history: [Pair, Pair][] = [
   ],
 ];
 
-const policies: Record<string, Pair[]> = {
-  privacy: [
-    ["الخصوصية", "Privacy"],
-    [
-      "يحفظ المتصفّح اختيار اللغة والمفضّلة ومحتويات السلّة على جهازك. يمكنك حذف هذه التفضيلات بمسح بيانات الموقع من إعدادات المتصفّح.",
-      "Your browser remembers your language, wishlist and basket on this device. Clear the site data in your browser settings to remove those preferences.",
-    ],
-    [
-      "تعالج الاستمارة بياناتك لإعداد طلب الاستعلام. في وضع المسوّدة لا يحتفظ الموقع ببيانات الاستمارة، ويتيح لك مراجعة اسمك ومدينتك ومحتويات سلّتك في مسوّدة واتساب. عند تفعيل التخزين، يُحفظ طلبك مع اسمك ومدينتك وبريدك الإلكتروني ولغتك وتاريخ الإرسال. وللنشرة، يُحفظ البريد واللغة والتاريخ فقط.",
-      "The form processes your information to prepare an inquiry. In draft mode, the site does not save form data. You can review your name, city and basket in a WhatsApp draft. With storage enabled, the site records your inquiry with your name, city, email address, language and submission date. Newsletter signups store the email address, language and date.",
-    ],
-    [
-      "عند فتح رابط خارجي، بما فيه واتساب، تسري سياسة الخدمة التي تزورها. راجع نصّ رسالتك قبل إرسالها ولا تذكر أيّ معلومات مصرفية.",
-      "When you follow an external link, including WhatsApp, the other service’s privacy policy applies. Review your message before sending it and keep banking details out of correspondence.",
-    ],
-  ],
-  terms: [
-    ["شروط الاستخدام", "Terms of use"],
-    [
-      "يستند الفهرس إلى قوائم عام ٢٠٢٥. تأكّد من الطبعة والسعر والكمية المتاحة لدى الدار قبل الشراء. إضافة كتاب إلى السلّة لا تحجز نسخة منه.",
-      "The catalogue draws on the 2025 lists. Confirm the edition, price and available quantity with the publisher before purchasing. Adding a title to your basket does not reserve a copy.",
-    ],
-    [
-      "ترجمات العناوين في الفهرس دليل للبحث، وقد تختلف عن العناوين المعتمدة في الطبعات المنشورة. تواصل مع أصحاب الحقوق قبل إعادة استخدام صور الأغلفة أو النصوص.",
-      "Translated titles serve as a reading guide and may differ from published editions. Please contact the rights holders before reusing cover images or text.",
-    ],
-  ],
-  shipping: [
-    ["الشحن والتوصيل", "Shipping and delivery"],
-    [
-      "أرسل إلى الدار رموز الكتب المطلوبة وعدد النسخ ومدينة التوصيل وبلدها. اطلب تأكيد إمكان الشحن إلى وجهتك وتكلفته والمدة المتوقعة قبل الشراء.",
-      "Share the book codes, quantities, destination city and country with the publisher. Ask whether delivery is available and confirm the cost and expected arrival date before buying.",
-    ],
-    [
-      "إن اشتريت من مكتبة أخرى، راجع خيارات الشحن والتتبّع لديها.",
-      "For purchases from a bookseller, check its own delivery and tracking options.",
-    ],
-  ],
-  returns: [
-    ["الإرجاع والاستبدال", "Returns and exchanges"],
-    [
-      "إذا وصل إليك كتاب تالف أو طبعة غير التي طلبتها، احتفظ بإثبات الشراء وصوّر الغلاف وموضع التلف. تواصل مع الجهة التي اشتريت منها الكتاب.",
-      "If a book arrives damaged or you receive the wrong edition, keep your receipt and photograph the cover and any damage. Contact the seller you purchased from.",
-    ],
-    [
-      "استفسر عن المهلة والإجراءات وكلفة إعادة الشحن وعنوان الإرجاع قبل إرسال الكتاب.",
-      "Confirm the return window, procedure, shipping costs and delivery address before sending the book back.",
-    ],
-  ],
-};
 
 function Rows({ en }: Edition) {
   const l = en ? 1 : 0;
@@ -188,12 +141,13 @@ function Rows({ en }: Edition) {
 }
 
 export function News({ en }: Edition) {
+  const c = useCopy();
   return (
     <section className={styles.news}>
       <div className={styles.head}>
-        <h2>{en ? "News & events" : "أخبار وفعاليات"}</h2>
+        <h2>{c("news-title", ["أخبار وفعاليات", "News & events"])[+en]}</h2>
         <Link href={en ? "/en/news" : "/ar/news"}>
-          {en ? "View archive" : "تصفّح الأرشيف"}
+          {c("news-archive", ["تصفّح الأرشيف", "View archive"])[+en]}
         </Link>
       </div>
       <Rows en={en} />
@@ -207,6 +161,8 @@ export default function Editorial({
   en,
 }: Edition & { page: string; id: string }) {
   const l = en ? 1 : 0;
+  const c = useCopy();
+  const f = (k: string) => c(k, contentIndex[k].fallback)[l];
   const base = en ? "/en/" : "/ar/";
   const story = stories.find((s) => s.id === id);
   const policy = Object.hasOwn(policies, page) ? policies[page] : undefined;
@@ -243,7 +199,7 @@ export default function Editorial({
       {back}
       {page === "news" ? (
         <>
-          <h1>{en ? "News & events" : "أخبار وفعاليات"}</h1>
+          <h1>{c("news-title", ["أخبار وفعاليات", "News & events"])[l]}</h1>
           <Rows en={en} />
           <div className={styles.refs}>
             <a href={links[10][1]}>
@@ -282,31 +238,23 @@ export default function Editorial({
           <h1>{en ? "Dar El Ilm Lilmalayin" : "دار العلم للملايين"}</h1>
           {city}
           <div className={styles.spread}>
-            <aside>{en ? "Beirut, Lebanon" : "بيروت، لبنان"}</aside>
+            <aside>{f("about-aside")}</aside>
             <div className={styles.prose}>
-              <p>
-                {en
-                  ? "In 1945, Munir Baalbaki and Bahij Othman founded a publishing house in Beirut. A reader might first meet its name on a school dictionary, a collection of stories or a well-used family cookbook."
-                  : "عام ١٩٤٥، أسّس منير البعلبكي وبهيج عثمان داراً للنشر في بيروت. قد يقرأ المرء اسم الدار للمرّة الأولى على معجم مدرسيّ، أو مجموعة قصصيّة، أو كتاب طبخ تتناقله العائلة."}
-              </p>
-              <p>
-                {en
-                  ? "The Al-Mawrid dictionaries let readers look up a word in either Arabic or English. Elsewhere on the shelves, Gibran’s essays sit alongside Homer’s Odyssey in Arabic translation."
-                  : "بين دفّتَي معاجم «المورد» ينتقل القارئ من العربية إلى الإنكليزية وبالعكس. وعلى رفوف الأدب تجاور مقالات جبران «الأوذيسة» لهوميروس بترجمتها العربية."}
-              </p>
+              <p>{f("about-p1")}</p>
+              <p>{f("about-p2")}</p>
               <Link href={base + "history"}>
-                {en ? "The history of the house" : "مسيرة الدار"}
+                {f("about-link")}
               </Link>
             </div>
           </div>
         </>
       ) : page === "history" ? (
         <>
-          <h1>{en ? "Our history" : "مسيرتنا"}</h1>
-          {history.map(([year, text]) => (
+          <h1>{f("history-title")}</h1>
+          {history.map(([year], n) => (
             <div key={year[1]} className={styles.milestone}>
               <strong>{year[l]}</strong>
-              <p>{text[l]}</p>
+              <p>{f("history-" + (n + 1))}</p>
             </div>
           ))}
           <div className={styles.refs}>
@@ -322,23 +270,15 @@ export default function Editorial({
         </>
       ) : page === "contact" ? (
         <>
-          <h1>{en ? "Contact the house" : "تواصل معنا"}</h1>
+          <h1>{f("contact-title")}</h1>
           <div className={styles.spread}>
-            <aside>{en ? "Beirut, Lebanon" : "بيروت، لبنان"}</aside>
+            <aside>{f("contact-aside")}</aside>
             <div className={styles.prose}>
-              <p>
-                {en
-                  ? "Second floor, Fransabank Building, Mar Elias Street, Beirut, Lebanon"
-                  : "الطابق الثاني، مبنى فرنسبنك، شارع مار إلياس، بيروت، لبنان"}
-              </p>
+              <p>{f("contact-address")}</p>
               <a href="https://www.google.com/maps/search/?api=1&query=Dar+El+Ilm+Lilmalayin+Mar+Elias+Beirut">
                 {en ? "Find us on the map" : "الموقع على الخريطة"}
               </a>
-              <p>
-                {en
-                  ? "Looking for a specific edition? Include the title and ISBN or book code in your message."
-                  : "هل تبحث عن طبعة معيّنة؟ أرفق برسالتك عنوان الكتاب ورقمه الدولي أو رمزه في الفهرس."}
-              </p>
+              <p>{f("contact-note")}</p>
               <a href="https://wa.me/9613259695">
                 {en ? "WhatsApp" : "واتساب"} <bdi dir="ltr">+961 3 259 695</bdi>
               </a>
@@ -353,14 +293,16 @@ export default function Editorial({
         </>
       ) : policy ? (
         <>
-          <h1>{policy[0][l]}</h1>
+          <h1>{policyHeading(c(`policy-${page}-0`, contentIndex[`policy-${page}-0`].fallback))[l]}</h1>
           <div className={styles.spread}>
             <aside>
               {en ? "Draft for publisher review" : "مسوّدة بانتظار موافقة الدار"}
             </aside>
             <div className={styles.prose}>
-              {policy.slice(1).map((p) => (
-                <p key={p[1]}>{p[l]}</p>
+              {policy.slice(1).map((p, n) => (
+                <p key={p[1]}>
+                  {n < policy.length - 2 ? f(`policy-${page}-${n + 1}`) : p[l]}
+                </p>
               ))}
               <Link href={base + "contact"}>
                 {en ? "Contact the publisher" : "تواصل مع الدار"}

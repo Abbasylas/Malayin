@@ -1,0 +1,277 @@
+.page {
+  max-width: 1120px;
+  width: 92%;
+  margin: 0 auto;
+  padding: 24px 0 48px;
+  color: var(--ink);
+}
+.page h1 {
+  font: 700 clamp(29px, 5vw, 45px)/1.2 var(--display);
+  margin: 20px 0;
+}
+.page h2 {
+  font-size: 22px;
+  margin-bottom: 14px;
+}
+.page p {
+  line-height: 1.6;
+}
+.notice {
+  background: #f0e5ce;
+  border-inline-start: 3px solid var(--accent);
+  padding: 12px;
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+.panel {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 18px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.panel label,
+.fields label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-weight: 600;
+}
+.page input:not([type="checkbox"]):not([type="radio"]),
+.page textarea,
+.page select {
+  max-width: 100%;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #fffdf8;
+  color: var(--ink);
+  min-height: 44px;
+  padding: 10px;
+  font: inherit;
+  border-radius: 3px;
+}
+.page textarea {
+  min-height: 110px;
+}
+.page button,
+.page a {
+  min-height: 44px;
+  align-content: center;
+}
+.page button {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.page button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.page button.primary,
+.page button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0;
+}
+.row > span {
+  flex: 1;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.grid {
+  display: grid;
+  gap: 14px;
+}
+.fields {
+  display: grid;
+  gap: 4px 12px;
+}
+.steps {
+  display: flex;
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.steps li {
+  border-bottom: 2px solid var(--line);
+  padding: 8px;
+  flex: 1;
+  font-size: 14px;
+}
+.steps li[aria-current] {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.page .check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.timeline {
+  padding-inline-start: 20px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.metrics div {
+  border: 1px solid var(--line);
+  padding: 12px;
+  background: var(--paper);
+  font-size: 14px;
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(18px, 4vw, 28px);
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.preview {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+.confirm {
+  background: #efe3cf;
+  text-align: center;
+  padding: 22px;
+  position: relative;
+}
+.confirm img {
+  width: 65px;
+  margin: auto;
+}
+.confirm span {
+  font-size: 28px;
+  color: var(--success);
+}
+.parcel {
+  font-size: 60px;
+  animation: parcel 0.6s ease-out both;
+}
+.page a {
+  display: inline-flex;
+  text-decoration: underline;
+  color: var(--accent);
+}
+@keyframes parcel {
+  from {
+    transform: translateY(-15px) rotate(-6deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: 1.4fr 1fr;
+  }
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parcel {
+    animation: none;
+  }
+}
+
+.lines {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 12px;
+}
+.lines li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.thumb {
+  display: block;
+  min-width: 0;
+}
+.lineText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineText small {
+  color: var(--muted);
+}
+.lineTotal {
+  white-space: nowrap;
+}
+.totals {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.totals dd {
+  margin: 0;
+  text-align: end;
+}
+.muted {
+  color: var(--muted);
+}
+.fieldError {
+  color: var(--error);
+  font-weight: 500;
+}
+.fields input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  gap: 4px;
+}
+.track li {
+  flex: 1 1 90px;
+  border-top: 3px solid var(--line);
+  padding-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.track li[data-done] {
+  border-color: var(--success);
+  color: var(--ink);
+}
+.track li[aria-current] {
+  font-weight: 700;
+}

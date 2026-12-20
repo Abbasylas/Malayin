@@ -4,6 +4,8 @@ import { books, brand, topics, authors, type Pair } from "../../data";
 import { notFound } from "next/navigation";
 type Props = { params: Promise<{ locale: string; path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const titles: Record<string, Pair> = {
+  admin: ["الإدارة", "Admin"],
+  account: ["الحساب", "Account"],
   home: ["الرئيسية", "Home"],
   browse: ["الكتب", "Books"],
   new: ["أحدث الإصدارات", "New releases"],
@@ -66,6 +68,7 @@ export async function generateMetadata(p: Props) {
     description: en
       ? "Discover the books, writers and dictionaries of Dar El Ilm Lilmalayin, Beirut."
       : "استكشف كتب دار العلم للملايين ومؤلفيها ومعاجمها في بيروت.",
+    robots: {index:false,follow:false},
     icons: { icon: "/logo.jpg" },
   };
 }

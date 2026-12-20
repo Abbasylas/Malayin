@@ -1,0 +1,207 @@
+.confirm {
+  background: #efe3cf;
+  text-align: center;
+  padding: 22px 18px 26px;
+  margin-bottom: 16px;
+  scroll-margin-top: 80px;
+}
+.confirm h1 {
+  outline: none;
+  margin: 12px 0 8px;
+}
+.confirm p {
+  margin: 6px 0;
+}
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cod {
+  font-weight: 600;
+}
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.stage {
+  position: relative;
+  width: 160px;
+  height: 130px;
+  margin: 0 auto;
+}
+.parcel,
+.mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mark {
+  display: grid;
+  place-items: center;
+}
+.mark img {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.check {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  inset-inline-end: 22px;
+  bottom: 6px;
+}
+.checkDisc {
+  fill: var(--success);
+}
+.checkMark {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.box {
+  fill: #c79a62;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.lidShape {
+  fill: #d8ad76;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.bookA {
+  fill: var(--accent);
+}
+.bookB {
+  fill: var(--ink);
+}
+.bookC {
+  fill: #7a8f6a;
+}
+.band,
+.band2 {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.bowShape {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+/* Timeline (2.4 s): books drop in 0-0.6, lid closes 0.5-1.1, band ties 1.0-1.6, parcel hands over to the mark 1.8-2.1, check draws 2.0-2.4. */
+.confirm[data-phase="parcel"] .parcel {
+  animation: out 0.3s ease 1.8s both;
+}
+.confirm[data-phase="parcel"] .books {
+  animation: drop 0.6s ease-out both;
+}
+.confirm[data-phase="parcel"] .lid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: close 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.5s both;
+}
+.confirm[data-phase="parcel"] .band {
+  animation: tie 0.4s ease 1s both;
+}
+.confirm[data-phase="parcel"] .band2 {
+  animation: tie 0.3s ease 1.3s both;
+}
+.confirm[data-phase="parcel"] .bow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pop 0.3s ease-out 1.5s both;
+}
+.confirm[data-phase="parcel"] .mark {
+  animation: in 0.3s ease 1.9s both;
+}
+.confirm[data-phase="parcel"] .checkMark {
+  animation: tie 0.4s ease 2s both;
+}
+.confirm[data-phase="parcel"] .checkDisc {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.3s ease-out 1.9s both;
+}
+/* Once finished the parcel is gone from view and the mark stays. */
+.confirm[data-phase="done"] .parcel {
+  display: none;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes close {
+  from {
+    transform: translateY(-34px) rotate(-8deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tie {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parcel {
+    display: none;
+  }
+  .confirm * {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,206 @@
+/* Administration layout. Colours and type come from the shared palette variables. */
+.admin {
+  min-width: 0;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.tag {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 12px/1.5 var(--body, inherit);
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+}
+.tabs button {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+.note {
+  min-height: 24px;
+  color: var(--success);
+  font-weight: 600;
+}
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 14px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.list > li {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.list > li:last-child {
+  border-bottom: 0;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.item > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item small {
+  color: var(--muted);
+}
+.item em {
+  font-style: normal;
+  margin-inline-start: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink);
+}
+.editor {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  background: var(--paper);
+}
+.editor label,
+.field label,
+.admin .two label {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.plain li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plain li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plain strong[data-out] {
+  color: var(--error);
+}
+.bars {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.bars meter {
+  width: 100%;
+  height: 10px;
+}
+.field {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.field summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.field summary em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.preview {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  background: #fffdf8;
+}
+.preview p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.thumb {
+  display: block;
+  width: 84px;
+  height: 56px;
+  object-fit: cover;
+  background: var(--line);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.choices button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 8px;
+}
+@media (min-width: 720px) {
+  .toolbar {
+    grid-template-columns: 1fr 180px auto;
+  }
+  .two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .preview {
+    grid-template-columns: 1fr 1fr;
+  }
+}

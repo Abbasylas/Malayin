@@ -148,8 +148,7 @@ export function loadBag(): Bag {
     const saved = JSON.parse(readPreference("bag") || "{}");
     for (const [key, count] of Object.entries(saved))
       if (
-        books[+key] &&
-        !books[+key].entry.demo &&
+        ((books[+key] && !books[+key].entry.demo) || (+key >= books.length && +key <= 100000)) &&
         typeof count === "number" &&
         Number.isSafeInteger(count) &&
         count > 0

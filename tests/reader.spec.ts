@@ -167,53 +167,30 @@ test("All target widths and both reading directions, including long titles", asy
   }
 });
 
-test("Quantity, persistence, checkout validation and inquiry preview", async ({
-  page,
-}) => {
-  const bodies: unknown[] = [];
-  // Avoid inserting a record even if the test server is connected to PostgreSQL.
-  await page.route("**/api/inquiries", async (route) => {
-    bodies.push(route.request().postDataJSON());
-    await route.fulfill({ json: { status: "draft" } });
-  });
-  await visit(page, "/en/book/0");
-  await page
-    .getByRole("button", { name: /^Add to cart$/i })
-    .first()
-    .click();
-  await page
-    .getByText(/^View cart$/i)
-    .first()
-    .click();
+test("Mobile demo checkout, PDF, inventory and admin order progression", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await visit(page,"/en/book/0");
+  await page.getByRole("button",{name:"Add to cart",exact:true}).first().click();
+  await page.getByText("View cart",{exact:true}).first().click();
   await page.getByTestId("cart-plus").click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => JSON.parse(localStorage.getItem("bag") || "{}")[0]),
-    )
-    .toBe(2);
   await page.reload();
-  await page
-    .getByText(/^Checkout$/i)
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/en\/checkout/);
-  const prepare = page.getByRole("button", { name: /Prepare inquiry/i });
-  await prepare.click();
-  await expect(page.getByText(/enter at least two characters/i)).toBeVisible();
-  expect(bodies).toHaveLength(0);
-  await page.locator("[name=name]").fill("Test Reader");
-  await page.locator("[name=city]").fill("Beirut");
-  await page.locator("[name=email]").first().fill("reader@example.com");
-  await prepare.click();
-  await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0]).toMatchObject({
-    kind: "inquiry",
-    locale: "en",
-    bag: { "0": 2 },
-  });
-  await expect(
-    page.getByRole("link", { name: /Review draft in WhatsApp/i }),
-  ).toBeVisible();
+  await page.getByText("Checkout",{exact:true}).first().click();
+  await page.getByRole("button",{name:"Fill sample details"}).click();
+  await page.getByRole("button",{name:"Continue",exact:true}).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button",{name:"Place demo order"}).click();
+  await expect(page.getByRole("heading",{name:"Demo order confirmed"})).toBeVisible();
+  const download=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Download invoice PDF"}).click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  await checkWidth(page);
+  await visit(page,"/en/admin");
+  await page.getByLabel("Demo admin password").fill(process.env.DEMO_ADMIN_PASSWORD??"review-local");
+  await page.getByRole("button",{name:"Admin login"}).click();
+  await expect(page.getByRole("button",{name:"Reset demo"})).toBeVisible();
+  await expect(page.getByText("Demo value")).toBeVisible();
+  await page.getByRole("button",{name:"Confirmed",exact:true}).first().click();
+  await checkWidth(page);
 });
 
 test("Server rejects invalid contact details and impossible quantities", async ({

@@ -157,7 +157,7 @@ function Book({ index, open, en, onReady }: Props) {
       firstFrame.current = requestAnimationFrame(() => onReady(true));
     }
     const now = performance.now();
-    const delta = Math.max(0, now - frame.current) / 1650;
+    const delta = Math.max(0, now - frame.current) / 1000;
     frame.current = now;
     const t = (progress.current = Math.min(
       1,
