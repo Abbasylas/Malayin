@@ -242,7 +242,14 @@ export function Checkout({ en }: { en: boolean }) {
   const lock = useRef(false);
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (step > 0) head.current?.focus();
+    if (step > 0 && head.current) {
+      // Focus the step heading without letting the browser park it under the fixed masthead.
+      head.current.focus({ preventScroll: true });
+      (head.current.closest("section")?.querySelector("ol") ?? head.current).scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    }
   }, [step]);
   const done = d.orders.find((o) => o.id === id);
   const t = (a: string, b: string) => tr(en, a, b);
@@ -500,6 +507,7 @@ export function Account({ en }: { en: boolean }) {
   const [info, I] = useState({ ...sample });
   const [error, X] = useState("");
   const [tracked, TR] = useState<string | null>(null);
+  const [tab, setTab] = useState<"track" | "signin" | "register">("track");
   useEffect(() => {
     L(sessionStorage.getItem("malayin-demo-customer") || "");
     TR(new URLSearchParams(location.search).get("order") ?? "");
@@ -529,54 +537,97 @@ export function Account({ en }: { en: boolean }) {
         <>
           <h1>{tr(en, "حساب القارئ والطلبات", "Reader account & orders")}</h1>
           {!logged ? (
-            <div className={s.grid}>
-              <div
-                className={s.panel}
-                style={
-                  loginArt
-                    ? {
-                        backgroundImage: `linear-gradient(#fdfaf3dd,#fdfaf3ee),url(${loginArt})`,
-                        backgroundSize: "cover",
-                      }
-                    : undefined
-                }
-              >
-                <button onClick={() => login(sample.email)}>
-                  {tr(en, "دخول حساب تجريبي", "Enter demo account")}
-                </button>
-                <label>
-                  {tr(en, "بريد تجريبي", "Demo email")}
-                  <input value={email} onChange={(e) => E(e.target.value)} />
-                </label>
-                <button
-                  disabled={!ready}
-                  onClick={() => {
-                    const who = email.trim();
-                    return d.customers.some((x) => x.email === who) ||
-                      d.orders.some((x) => x.contact.email === who)
-                      ? login(who)
-                      : X(tr(en, "لا يوجد ملف تجريبي بهذا البريد", "Demo profile not found"));
-                  }}
-                >
-                  {tr(en, "الدخول أو تتبع الطلب", "Sign in / track order")}
-                </button>
+            <div className={s.accountBox}>
+              <div role="tablist" className={s.tabs} aria-label={tr(en, "خيارات الحساب", "Account options")}>
+                {([
+                  ["track", tr(en, "تتبع طلب", "Track an order")],
+                  ["signin", tr(en, "تسجيل الدخول", "Sign in")],
+                  ["register", tr(en, "حساب جديد", "New account")],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    role="tab"
+                    id={"acct-tab-" + key}
+                    aria-selected={tab === key}
+                    aria-controls="acct-panel"
+                    onClick={() => setTab(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              <TrackForm en={en} onTrack={track} />
-              <div className={s.panel}>
-                <h2>
-                  {tr(en, "إنشاء حساب تجريبي", "Create fictional account")}
-                </h2>
-                <ContactFields en={en} data={info} set={I} />
-                <button
-                  disabled={!validContact(info)}
-                  onClick={() =>
-                    void command({ type: "register", contact: info })
-                      .then(() => login(info.email))
-                      .catch((e) => X(String(e)))
-                  }
-                >
-                  {tr(en, "تسجيل", "Register")}
-                </button>
+              <div id="acct-panel" role="tabpanel" aria-labelledby={"acct-tab-" + tab} className={s.accountPanel}>
+                {tab === "track" && (
+                  <>
+                    <p className={s.hint}>
+                      {tr(
+                        en,
+                        "لا حاجة إلى حساب: أدخل رقم المرجع الظاهر في صفحة التأكيد.",
+                        "No account needed: enter the reference shown on your confirmation page.",
+                      )}
+                    </p>
+                    <TrackForm en={en} onTrack={track} />
+                  </>
+                )}
+                {tab === "signin" && (
+                  <div
+                    className={s.panel}
+                    style={
+                      loginArt
+                        ? {
+                            backgroundImage: `linear-gradient(#fdfaf3dd,#fdfaf3ee),url(${loginArt})`,
+                            backgroundSize: "cover",
+                          }
+                        : undefined
+                    }
+                  >
+                    <h2>{tr(en, "تسجيل الدخول", "Sign in")}</h2>
+                    <p className={s.hint}>
+                      {tr(
+                        en,
+                        "حسابات القراء تجريبية ومحفوظة في هذا المتصفح فقط. ادخل بالحساب الجاهز أو ببريد حساب أنشأته.",
+                        "Reader accounts are fictional and stay in this browser. Use the ready-made account or an email you registered.",
+                      )}
+                    </p>
+                    <label>
+                      {tr(en, "بريد تجريبي", "Demo email")}
+                      <input type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => E(e.target.value)} />
+                    </label>
+                    <button
+                      className={s.primary}
+                      disabled={!ready}
+                      onClick={() => {
+                        const who = email.trim();
+                        return d.customers.some((x) => x.email === who) ||
+                          d.orders.some((x) => x.contact.email === who)
+                          ? login(who)
+                          : X(tr(en, "لا يوجد ملف تجريبي بهذا البريد", "Demo profile not found"));
+                      }}
+                    >
+                      {tr(en, "دخول", "Sign in")}
+                    </button>
+                    <button onClick={() => login(sample.email)}>
+                      {tr(en, "جرّب الحساب الجاهز", "Use the ready-made demo account")}
+                    </button>
+                  </div>
+                )}
+                {tab === "register" && (
+                  <div className={s.panel}>
+                    <h2>{tr(en, "إنشاء حساب تجريبي", "Create a fictional account")}</h2>
+                    <ContactFields en={en} data={info} set={I} />
+                    <button
+                      className={s.primary}
+                      disabled={!validContact(info)}
+                      onClick={() =>
+                        void command({ type: "register", contact: info })
+                          .then(() => login(info.email))
+                          .catch((e) => X(friendly(en, e)))
+                      }
+                    >
+                      {tr(en, "تسجيل", "Register")}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ) : (

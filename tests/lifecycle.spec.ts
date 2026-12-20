@@ -219,11 +219,13 @@ test("Customers see only their own orders and can sign out", async ({ page }) =>
   const ref = await placeOrder(page, "en");
   await go(page, "/en/account");
   // The demo account (a different customer) does not list this guest order.
-  await page.getByRole("button", { name: "Enter demo account" }).click();
+  await page.getByRole("tab", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Use the ready-made demo account" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(page.getByTestId("order").first()).toBeVisible();
   await expect(page.getByTestId("order").filter({ hasText: ref })).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("tab", { name: "Track an order" }).click();
   await page.getByLabel("Order reference (e.g. ML-00000000)").fill("ML-00000000");
   await page.getByRole("button", { name: "Track order", exact: true }).click();
   await expect(page.getByRole("alert").first()).toContainText("No order with this reference");

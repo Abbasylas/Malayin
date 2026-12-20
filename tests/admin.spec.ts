@@ -244,6 +244,7 @@ for (const m of modes) {
       await expect(page.getByTestId("media-login")).toContainText(m.en ? "Uploaded image" : "صورة مرفوعة");
       // The uploaded image is the account login background; the hero uses the chosen artwork.
       await page.goto(`/${m.lang}/account`);
+      await page.getByRole("tab", { name: m.en ? "Sign in" : "تسجيل الدخول" }).click();
       await expect
         .poll(() => page.locator('main [style*="blob:"]').count(), { timeout: 8000 })
         .toBeGreaterThan(0);

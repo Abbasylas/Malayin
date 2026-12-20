@@ -1639,3 +1639,9 @@ html { font-variant-numeric: lining-nums; }
 .pager button { min-width: 44px; min-height: 44px; }
 .cost .bagAct svg { width: 20px; height: 20px; flex: none; }
 .cost .bagAct svg:last-child { width: 13px; height: 13px; }
+
+/* ===== Footer: readable hierarchy, 44px link targets, mobile spacing (stage 5) ===== */
+.contacts h3 { font: 600 1.125rem/1.4 var(--display); margin-bottom: 8px; }
+.contacts a { display: flex; align-items: center; gap: 4px; min-height: 44px; padding-block: 0; }
+footer nav a, footer > div > a { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) { .contacts { row-gap: 8px; } }

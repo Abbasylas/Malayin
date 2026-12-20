@@ -175,3 +175,9 @@
     gap: 0.65rem;
   }
 }
+
+/* Stage 5: shared editorial rhythm - intro measure, balanced wraps, coherent figure widths. */
+.page h2 { text-wrap: balance; margin-top: clamp(32px, 5vw, 56px); }
+.page figure, .page .city { max-width: 100%; }
+.page time, .news time { font-variant-numeric: tabular-nums lining-nums; }
+@media (min-width: 1100px) { .page { padding-inline: max(5%, calc((100% - 1100px) / 2)); } }

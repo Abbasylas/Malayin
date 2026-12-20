@@ -516,8 +516,41 @@ function RequestForm({ en, bag }: { en: boolean; bag?: Bag }) {
   );
 }
 
+/** Prototype only: validates the field and explains that nothing is stored or sent. No network request. */
 export function Newsletter({ en }: { en: boolean }) {
-  return <RequestForm en={en} />;
+  const { t } = language(en);
+  const [state, set] = useState<"idle" | "invalid" | "demo">("idle");
+  return (
+    <form
+      className={s.news}
+      noValidate
+      onChange={() => set("idle")}
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        set(validEmail(String(new FormData(ev.currentTarget).get("email") || "").trim()) ? "demo" : "invalid");
+      }}
+    >
+      <label>
+        <input
+          aria-label={t("البريد الإلكتروني", "Email")}
+          type="email"
+          name="email"
+          maxLength={254}
+          autoComplete="off"
+          placeholder={t("بريدك الإلكتروني", "Your email address")}
+        />
+      </label>
+      <button type="submit">{t("اشتراك", "Subscribe")}</button>
+      <div role="status">
+        {state === "invalid" && t("أدخل بريداً إلكترونياً صحيحاً.", "Enter a valid email.")}
+        {state === "demo" &&
+          t(
+            "نموذج تجريبي: لم يُحفظ بريدك ولم يُرسل شيء.",
+            "Prototype only: your email was not saved and nothing was sent.",
+          )}
+      </div>
+    </form>
+  );
 }
 
 export default function Commerce({ page, en, id }: Props) {

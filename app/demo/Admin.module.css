@@ -204,3 +204,23 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Stage 4: grouped navigation (sidebar on desktop, wrapped groups on phones), compact login. */
+.login { max-width: 480px; margin-inline: 0; }
+.loginMark { border-radius: 50%; margin-bottom: 4px; }
+.danger { border-color: var(--error) !important; color: var(--error); }
+.shell { display: grid; gap: 16px; align-items: start; }
+.tabs { display: grid; gap: 12px; overflow: visible; margin: 8px 0; padding: 0; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.groupName { flex: 1 0 100%; display: block; font-size: 0.8125rem; color: var(--muted); letter-spacing: 0; font-weight: 600; }
+.tabs button { min-height: 44px; padding-inline: 14px; border: 1px solid var(--control-border); border-radius: 4px; background: transparent; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.main { min-width: 0; }
+@media (min-width: 900px) {
+  .shell { grid-template-columns: 220px minmax(0, 1fr); gap: 32px; }
+  .tabs { position: sticky; top: calc(var(--head, 90px) + 12px); gap: 20px; }
+  .group { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .groupName { grid-column: 1; }
+  .tabs button { width: 100%; }
+  .tabs button { text-align: start; }
+}

@@ -888,6 +888,15 @@ const tabs: [string, Pair][] = [
   ["opening", ["الافتتاح", "Opening"]],
 ];
 
+/** Navigation groups for the administration shell (keys match `tabs`). */
+const groups: [Pair, string[]][] = [
+  [["الطلبات والعملاء", "Orders & customers"], ["orders", "customers", "outbox"]],
+  [["الكتب والمخزون", "Catalogue & stock"], ["products", "overview"]],
+  [["المحتوى والمظهر", "Content & appearance"], ["content", "media", "opening"]],
+  [["الإعدادات", "Settings"], ["shipping"]],
+];
+const tabLabel = (key: string) => tabs.find(([k]) => k === key)![1];
+
 export function Admin({ en }: { en: boolean }) {
   const d = useDemo();
   const [admin, setAdmin] = useState(false);
@@ -948,12 +957,13 @@ export function Admin({ en }: { en: boolean }) {
       <h1>{t("لوحة إدارة الدار", "Publisher administration")}</h1>
       {!checked ? null : !admin ? (
         <form
-          className={s.panel}
+          className={s.panel + " " + a.login}
           onSubmit={(e) => {
             e.preventDefault();
             void login();
           }}
         >
+          <img className={a.loginMark} src="/logo.jpg.webp" alt="" width={56} height={56} />
           <label>
             {t("اسم المستخدم", "Admin username")}
             <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -971,6 +981,8 @@ export function Admin({ en }: { en: boolean }) {
           <div className={s.row}>
             <button onClick={() => void login(true)}>{t("خروج", "Sign out")}</button>
             <button
+              className={a.danger}
+              title={t("يحذف بيانات العرض التجريبي فقط", "Deletes demo data only")}
               onClick={() =>
                 confirm(
                   t(
@@ -1000,13 +1012,20 @@ export function Admin({ en }: { en: boolean }) {
               <strong>{num(new Set([...d.customers, ...d.orders.map((o) => o.contact)].map((c) => c.email)).size, en)}</strong>
             </div>
           </div>
-          <nav className={a.tabs} aria-label={t("أقسام الإدارة", "Admin sections")}>
-            {tabs.map(([key, label]) => (
-              <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>
-                {label[+en]}
-              </button>
-            ))}
-          </nav>
+          <div className={a.shell}>
+            <nav className={a.tabs} aria-label={t("أقسام الإدارة", "Admin sections")}>
+              {groups.map(([name, keys]) => (
+                <div key={name[0]} role="group" aria-label={name[+en]} className={a.group}>
+                  <span className={a.groupName} aria-hidden="true">{name[+en]}</span>
+                  {keys.map((key) => (
+                    <button key={key} aria-pressed={tab === key} aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}>
+                      {tabLabel(key)[+en]}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </nav>
+            <div className={a.main}>
           <div role="status" className={a.note}>
             {note}
           </div>
@@ -1019,6 +1038,8 @@ export function Admin({ en }: { en: boolean }) {
           {tab === "content" && <Content d={d} en={en} run={run} />}
           {tab === "media" && <Media d={d} en={en} run={run} />}
           {tab === "opening" && <Opening key={d.settings.opening + JSON.stringify(d.settings.hero ?? {})} d={d} en={en} run={run} />}
+            </div>
+          </div>
         </>
       )}
       {error && (

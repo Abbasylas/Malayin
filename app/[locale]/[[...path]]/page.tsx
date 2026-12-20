@@ -2,7 +2,7 @@ import { introBootstrap } from "../../intro";
 import Store from "../../Store";
 import { books, brand, topics, authors, type Pair } from "../../data";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
+import { siteOrigin } from "../../site";
 type Props = { params: Promise<{ locale: string; path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const titles: Record<string, Pair> = {
   admin: ["الإدارة", "Admin"],
@@ -61,15 +61,56 @@ async function read({ params }: Props) {
     notFound();
   return { page, id, en: locale === "en", title };
 }
+const blurbs: Record<string, Pair> = {
+  home: ["دار العلم للملايين، بيروت منذ ١٩٤٥: كتب ومعاجم وأدب عربي ومترجم، ونسخة تجريبية للمراجعة.", "Dar El Ilm Lilmalayin, Beirut since 1945: Arabic and translated books, dictionaries and literature. Review build."],
+  browse: ["تصفّح فهرس الدار وصفّه بحسب الموضوع أو المؤلف أو الفئة العمرية.", "Browse the publisher's catalogue by subject, author or reading age."],
+  new: ["أحدث الإصدارات في فهرس دار العلم للملايين.", "The latest titles in the Dar El Ilm Lilmalayin catalogue."],
+  bestsellers: ["الكتب الأكثر طلباً في فهرس الدار.", "The most requested titles in the publisher's catalogue."],
+  collections: ["مختارات من فهرس الدار مجموعة حول الموضوعات والمؤلفين.", "Collections from the catalogue grouped by theme and author."],
+  authors: ["دليل مؤلفي الدار وأعمالهم.", "A directory of the publisher's authors and their works."],
+  categories: ["مواضيع فهرس دار العلم للملايين.", "Subjects in the Dar El Ilm Lilmalayin catalogue."],
+  children: ["كتب الأطفال والناشئة من فهرس الدار.", "Children's and young readers' books from the catalogue."],
+  dictionaries: ["معاجم الدار وموسوعاتها المرجعية.", "The publisher's dictionaries and reference works."],
+  cart: ["سلة التسوق التجريبية. الدفع عند الاستلام، ولا يُحصَّل أي مبلغ.", "The demo shopping cart. Cash on delivery; nothing is charged."],
+  checkout: ["إتمام طلب تجريبي في خطوتين. بيانات وهمية فقط.", "A two-step demo checkout. Fictional details only."],
+  history: ["مسيرة الدار منذ تأسيسها في بيروت عام ١٩٤٥.", "The publisher's story since its founding in Beirut in 1945."],
+  about: ["تعرّف إلى دار العلم للملايين وتاريخها وعملها.", "About Dar El Ilm Lilmalayin, its history and its work."],
+  contact: ["عناوين التواصل الرسمية مع الدار.", "Official ways to contact the publisher."],
+  news: ["أخبار الدار ومنشورات من أرشيفها.", "News and archive pieces from the publisher."],
+};
+const clip = (t: string, n = 158) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
 export async function generateMetadata(p: Props) {
-  const { title, en } = await read(p);
+  const { title, en, page, id } = await read(p);
+  const { locale, path = [] } = await p.params;
   const l = +en;
+  const origin = siteOrigin();
+  const book = page === "book" ? books[+id] : undefined;
+  const description = book
+    ? clip((book.summary?.[l] || "") || `${book.title[l]} · ${book.author[l]} · ${brand[l]}`)
+    : blurbs[page]?.[l] ?? (page === "author" || page === "category"
+        ? (en ? `${title[l]} in the Dar El Ilm Lilmalayin catalogue.` : `${title[l]} في فهرس دار العلم للملايين.`)
+        : en ? "Discover the books, writers and dictionaries of Dar El Ilm Lilmalayin, Beirut." : "استكشف كتب دار العلم للملايين ومؤلفيها ومعاجمها في بيروت.");
+  const tail = path.map((x) => "/" + x.split("/").map(encodeURIComponent).join("/")).join("");
+  const at = (lang: string) => `${origin}/${lang}${tail}`;
+  const heading = page === "home" ? brand[l] : title[l] + " | " + brand[l];
   return {
-    title: title[l] + " | " + brand[l],
-    description: en
-      ? "Discover the books, writers and dictionaries of Dar El Ilm Lilmalayin, Beirut."
-      : "استكشف كتب دار العلم للملايين ومؤلفيها ومعاجمها في بيروت.",
-    robots: {index:false,follow:false},
+    metadataBase: new URL(origin),
+    title: heading,
+    description,
+    alternates: { canonical: at(locale), languages: { ar: at("ar"), en: at("en"), "x-default": at("ar") } },
+    openGraph: {
+      type: page === "book" ? "book" : "website",
+      siteName: brand[l],
+      title: heading,
+      description,
+      url: at(locale),
+      locale: en ? "en_US" : "ar_AR",
+      alternateLocale: en ? "ar_AR" : "en_US",
+      images: [{ url: origin + "/beirut.webp", alt: brand[l] }],
+    },
+    twitter: { card: "summary_large_image", title: heading, description, images: [origin + "/beirut.webp"] },
+    // The review build stays private: protected deployment + noindex. A launch switches this by environment.
+    robots: process.env.SITE_INDEXABLE === "1" ? { index: true, follow: true } : { index: false, follow: false },
     icons: { icon: "/logo.jpg" },
   };
 }
@@ -77,24 +118,23 @@ export default async function Page(p: Props) {
   const { page, id, en } = await read(p);
   const query = page === "home" ? await p.searchParams : {};
   const initialVolume = typeof query.volume === "string" && /^\d+$/.test(query.volume) ? Number(query.volume) : undefined;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const origin = (h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")) + "://" + host;
+  const origin = siteOrigin();
   const lang = en ? "en" : "ar";
-  // WebSite + sitelinks search box. Escape "<" so the JSON can never close the script element.
+  // WebSite + Organization only. (Google retired the sitelinks search box, so no SearchAction is claimed.)
   const structuredData = JSON.stringify({
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: brand[+en],
-    alternateName: brand[+!en],
-    url: origin + "/" + lang,
-    inLanguage: lang,
-    publisher: { "@type": "Organization", name: brand[+en], foundingDate: "1945", foundingLocation: "Beirut" },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: { "@type": "EntryPoint", urlTemplate: origin + "/" + lang + "/search?q={search_term_string}" },
-      "query-input": "required name=search_term_string",
-    },
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": origin + "/#publisher",
+        name: brand[+en],
+        alternateName: brand[+!en],
+        foundingDate: "1945",
+        foundingLocation: "Beirut",
+        logo: origin + "/logo.jpg",
+      },
+      { "@type": "WebSite", name: brand[+en], url: origin + "/" + lang, inLanguage: lang, publisher: { "@id": origin + "/#publisher" } },
+    ],
   }).replace(/</g, "\\u003c");
   return (
     <>

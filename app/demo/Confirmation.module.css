@@ -3,7 +3,7 @@
   text-align: center;
   padding: 22px 18px 26px;
   margin-bottom: 16px;
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--head, 90px) + 16px);
 }
 .confirm h1 {
   outline: none;
