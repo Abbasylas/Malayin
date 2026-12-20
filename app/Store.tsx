@@ -1,6 +1,7 @@
 "use client";
 import {
   useEffect,
+  useReducer,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -17,6 +18,7 @@ import {
   BookOpen,
   Globe2,
   MoveUpRight,
+  UserRound,
 } from "lucide-react";
 import {
   books,
@@ -24,12 +26,21 @@ import {
   links,
   normalize,
   bios,
-  intro,
   savePreference,
 } from "./data";
 import { Provider, useShop, Card, Binding } from "./Shared";
 import Imprint from "./Imprint";
+import { heroReducer, initialHero, visualOpen, type HeroAction } from "./heroMachine";
 import Volume from "./Volume";
+import {useDemo,useMediaUrl} from "./demo/store";
+import {product} from "./demo/domain";
+import {useCopy} from "./demo/content";
+import {contentIndex} from "./demo/contentRegistry";
+const DemoCheckout = dynamic(() => import("./demo/Views").then(m=>m.Checkout));
+const Admin = dynamic(() => import("./demo/Views").then(m=>m.Admin));
+const Account = dynamic(() => import("./demo/Views").then(m=>m.Account));
+const DemoAdditions = dynamic(() => import("./demo/Views").then(m=>m.DemoAdditions));
+const DemoCopy = dynamic(() => import("./demo/Views").then(m=>m.DemoCopy));
 import Commerce, { Newsletter } from "./Commerce";
 import dynamic from "next/dynamic";
 const Catalog = dynamic(() => import("./Catalog"));
@@ -38,9 +49,13 @@ type Route = { en: boolean; page: string; id: string; initialVolume?: number; in
 function useLocale() {
   const { en } = useShop();
   const t = (a: string, b: string) => (en ? b : a);
+  const copy = useCopy();
+  /** Editable storefront copy: the registry default unless the demo workspace overrides it. */
+  const c = (key: string) => copy(key, contentIndex[key].fallback)[+en];
   return {
     en,
     t,
+    c,
     l: +en,
     p: en ? "/en" : "/ar",
     Arrow: en ? ArrowRight : ArrowLeft,
@@ -54,7 +69,7 @@ function Header({
   page: string;
   change: (en: boolean) => void;
 }) {
-  const { t, l, p, en } = useLocale(),
+  const { t, c, l, p, en } = useLocale(),
     { bag, wishes } = useShop(),
     count = Object.values(bag).reduce((a, b) => a + b, 0);
   const [solid, S] = useState(false),
@@ -74,20 +89,15 @@ function Header({
       if (panel === "search") search.current?.focus();
     } else modal.current?.close();
   }, [panel]);
-  const nav = [
-    ["browse", "الكتب", "Books"],
-    ["authors", "المؤلفون", "Authors"],
-    ["children", "الأطفال والناشئة", "Young readers"],
-    ["about", "عن الدار", "About"],
-    ["contact", "تواصل معنا", "Contact"],
-  ];
-  const list = nav.map(([a, b, c]) => (
+  const nav = ["browse", "authors", "children", "about", "contact"];
+  const menuKey = (a: string) => "menu-" + (a === "browse" ? "books" : a);
+  const list = nav.map((a) => (
     <a
       key={a}
       href={p + "/" + a}
       aria-current={page === a ? "page" : undefined}
     >
-      {t(b, c)}
+      {c(menuKey(a))}
     </a>
   ));
   const show = (v: string) => P(v);
@@ -134,7 +144,7 @@ function Header({
           </a>
           <nav>
             <button onClick={() => show("menu")}>
-              {t("الكتب", "Books")} <ChevronDown size={15} />
+              {c("menu-books")} <ChevronDown size={15} />
             </button>
             {list.slice(1)}
           </nav>
@@ -146,6 +156,14 @@ function Header({
             >
               <Search />
             </button>
+            <a
+              data-testid="admin-login"
+              href={p + "/admin"}
+              aria-label={t("دخول المشرف", "Admin login")}
+              title={t("دخول المشرف", "Admin login")}
+            >
+              <UserRound />
+            </a>
             <a
               className="desk"
               href={p + "/wishlist"}
@@ -189,17 +207,22 @@ function Header({
           </button>
           {panel === "search" ? (
             <>
-              <form action={p + "/search"}>
+              <form className="finder" role="search" action={p + "/search"} method="get">
                 <input
                   ref={search}
+                  type="search"
                   name="q"
+                  id="site-search"
                   value={query}
                   onChange={(e) => Q(e.target.value)}
-                  aria-label={t("بحث", "Search")}
+                  aria-label={t("ابحث في الكتب والمؤلفين", "Search books and authors")}
                   placeholder={t("كتاب، مؤلف، ردمك…", "Title, author, ISBN…")}
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  maxLength={120}
                 />
-                <button aria-label={t("ابحث", "Submit search")}>
-                  <Search />
+                <button type="submit" aria-label={t("ابحث", "Submit search")}>
+                  <Search size={20} />
                 </button>
               </form>
               {normalize(query) && (
@@ -226,15 +249,16 @@ function Header({
               <div>
                 {list}
                 <a href={p + "/wishlist"}>{t("المفضلة", "Wishlist")}</a>
+                <a href={p + "/admin"}>{t("دخول المشرف", "Admin login")}</a>
               </div>
               <div>
-                <a href={p + "/collections"}>{t("مختارات", "Collections")}</a>
-                <a href={p + "/new"}>{t("أحدث الإصدارات", "New releases")}</a>
+                <a href={p + "/collections"}>{c("menu-collections")}</a>
+                <a href={p + "/new"}>{c("menu-new")}</a>
                 <a href={p + "/bestsellers"}>
-                  {t("الأكثر مبيعاً", "Bestsellers")}
+                  {c("menu-bestsellers")}
                 </a>
                 <a href={p + "/dictionaries"}>
-                  {t("المعاجم والموسوعات", "Dictionaries & encyclopedias")}
+                  {c("menu-dictionaries")}
                 </a>
                 <a href={p + "/news"}>{t("الأخبار", "News")}</a>
               </div>
@@ -263,14 +287,40 @@ import { pair } from "./data";
 const labels = (i: number, l: number) => pair(books[i].entry.topic)[l];
 const featured = [1, 0, 2, 4, 6, 5, 7, 3];
 function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "initialSpread">) {
-  const { en, t, p, l, Arrow } = useLocale(),
-    [pos, set] = useState(Math.max(0, featured.indexOf(initialVolume ?? featured[0]))),
-    [open, O] = useState(Boolean(initialSpread && initialVolume !== undefined && featured.includes(initialVolume)));
-  const [pending, setPending] = useState<number | null>(null);
-  const selected = pending ?? pos;
+  const { en, t, p, l, Arrow } = useLocale();
+  const [hero, dispatch] = useReducer(
+    heroReducer,
+    undefined,
+    () =>
+      initialHero(
+        Math.max(0, featured.indexOf(initialVolume ?? featured[0])),
+        Boolean(initialSpread && initialVolume !== undefined && featured.includes(initialVolume)),
+        featured.length,
+      ),
+  );
+  const { pos, open } = hero;
+  const active = hero.active;
+  const shownOpen = visualOpen(hero);
+  const demo = useDemo();
+  const heroImage = useMediaUrl(demo.media.hero);
+  const wrapped = (n: number) => (n + featured.length) % featured.length;
+  useEffect(() => {
+    if (initialVolume === undefined && featured.includes(demo.settings.opening)) {
+      const target = featured.indexOf(demo.settings.opening);
+      if (target !== pos) dispatch({ type: "reset", pos: target, open });
+    }
+    // Only react to the administrator's opening-book setting.
+  }, [demo.settings.opening, initialVolume]);
   const index = featured[pos],
-    b = books[featured[selected]],
+    b = product(demo, index) ?? books[index],
     stage = useRef<HTMLDivElement>(null);
+  // Optional administrator overrides for the legend of this featured book.
+  const override = demo.settings.hero?.[String(index)];
+  const heroText = {
+    title: override?.title?.[l]?.trim(),
+    meta: override?.meta?.[l]?.trim(),
+    caption: override?.caption?.[l]?.trim(),
+  };
   const gesture = useRef<{
     id: number;
     x: number;
@@ -279,74 +329,68 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
     axis: "pending" | "x" | "y";
   } | null>(null);
   const suppressClick = useRef(false);
-  const moving = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [offset, setOffset] = useState(0),
-    [dragging, setDragging] = useState(false),
-    [settling, setSettling] = useState(false);
-  const wrap = (n: number) => (n + featured.length) % featured.length;
-  const readDistance = () => stage.current?.clientWidth || window.innerWidth;
+  const snapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [snapping, setSnapping] = useState(false);
+  const [dragX, setDragX] = useState(0),
+    [dragging, setDragging] = useState(false);
+  // Neighbouring books sit closer than a full stage width; swipe distance follows the same spacing.
+  const SPACING = 0.7;
+  const readDistance = () => (stage.current?.clientWidth || window.innerWidth) * SPACING;
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const busy = () => !!active || snapping;
+  // Signed step of the transition in progress (shortest way round the carousel).
+  const gap = active ? (((active.to.pos - pos) % featured.length) + featured.length) % featured.length : 0;
+  const step = active?.kind === "switch" ? (gap > featured.length / 2 ? gap - featured.length : gap) : 0;
+  const offset = active?.kind === "switch" ? (en ? -1 : 1) * step * readDistance() : dragX;
+  const settling = active?.kind === "switch" || snapping;
+  // Every transition ends with a versioned, time-bounded settle event.
+  useEffect(() => {
+    if (!active) return;
+    const live = stage.current?.querySelector("[data-volume]")?.getAttribute("data-volume") === "ready";
+    const ms = active.kind === "switch" ? 280 : live ? 980 : 420;
+    const id = setTimeout(() => dispatch({ type: "settle", version: active.version }), ms);
+    return () => clearTimeout(id);
+  }, [active]);
   useEffect(
     () => () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (snapTimer.current) clearTimeout(snapTimer.current);
     },
     [],
   );
-  function choose(n: number, spread = open) {
-    const current = wrap(n);
-    set(current);
-    O(spread);
-    writeSelection(current, spread);
-  }
-  function writeSelection(current: number, spread: boolean) {
-    const u = new URL(location.href);
-    u.searchParams.set("volume", String(featured[current]));
-    if (spread) u.searchParams.set("spread", "1");
-    else u.searchParams.delete("spread");
-    history.replaceState(history.state, "", u);
-  }
-  function slide(step: number) {
-    if (moving.current) return;
-    const target = pos + step;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      choose(target);
-      setOffset(0);
-      setDragging(false);
+  // The URL follows the committed book only.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
       return;
     }
-    moving.current = true;
-    setPending(wrap(target));
-    writeSelection(wrap(target), open);
-    setDragging(false);
-    setSettling(true);
-    setOffset((en ? -1 : 1) * step * readDistance());
-    timer.current = setTimeout(() => {
-      choose(target);
-      setPending(null);
-      setSettling(false);
-      setOffset(0);
-      moving.current = false;
-    }, 340);
-  }
+    const u = new URL(location.href);
+    u.searchParams.set("volume", String(featured[pos]));
+    if (open) u.searchParams.set("spread", "1");
+    else u.searchParams.delete("spread");
+    history.replaceState(history.state, "", u);
+  }, [pos, open]);
+  // Keep keyboard focus on a live control when a settle replaces the one that had it.
+  const refocus = useRef(false);
   useEffect(() => {
-    if (timer.current && moving.current) {
-      clearTimeout(timer.current);
-      set((pos) =>
-        featured.indexOf(
-          Number(
-            new URL(location.href).searchParams.get("volume") ?? featured[pos],
-          ),
-        ),
-      );
-      setPending(null);
-      setOffset(0);
-      setSettling(false);
-      moving.current = false;
-    }
-  }, [en]);
+    if (active || !refocus.current) return;
+    refocus.current = false;
+    const a = document.activeElement;
+    if (a && a !== document.body) return;
+    document.querySelector<HTMLElement>(
+      open ? "[data-testid=close-book]" : "[data-testid=open-book]",
+    )?.focus();
+  }, [active, open, pos]);
+  function request(action: HeroAction) {
+    const a = document.activeElement;
+    if (a && a.closest(".hero")) refocus.current = true;
+    dispatch({ type: "request", action, instant: reduced() });
+  }
+  const changeSpread = (spread: boolean) => request({ type: spread ? "open" : "close" });
+  const slide = (n: number) => request({ type: "next", step: n });
   function down(e: ReactPointerEvent<HTMLDivElement>) {
     suppressClick.current = false;
-    if (moving.current || !e.isPrimary || e.button !== 0) return;
+    if (busy() || !e.isPrimary || e.button !== 0) return;
     gesture.current = {
       id: e.pointerId,
       x: e.clientX,
@@ -357,7 +401,7 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
   }
   function move(e: ReactPointerEvent<HTMLDivElement>) {
     const g = gesture.current;
-    if (!g || g.id !== e.pointerId || moving.current) return;
+    if (!g || g.id !== e.pointerId || busy()) return;
     const dx = e.clientX - g.x,
       dy = e.clientY - g.y;
     if (g.axis === "pending") {
@@ -371,7 +415,7 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
     }
     if (g.axis === "x") {
       const width = readDistance();
-      setOffset(Math.max(-width, Math.min(width, dx)));
+      setDragX(Math.max(-width, Math.min(width, dx)));
     }
   }
   function end(e: ReactPointerEvent<HTMLDivElement>, cancel = false) {
@@ -388,15 +432,13 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
       (Math.abs(dx) > Math.min(78, readDistance() * 0.2) ||
         (Math.abs(dx) > 28 && Math.abs(dx) / Math.max(1, elapsed) > 0.55))
     ) {
+      // Hand the drag over to the committed transition; it animates from the release point.
+      setDragX(0);
       slide(Math.sign(dx) * (en ? -1 : 1));
     } else {
-      setSettling(true);
-      setOffset(0);
-      moving.current = true;
-      timer.current = setTimeout(() => {
-        setSettling(false);
-        moving.current = false;
-      }, 340);
+      setSnapping(true);
+      setDragX(0);
+      snapTimer.current = setTimeout(() => setSnapping(false), 280);
     }
   }
   const depth = (side: number) => {
@@ -407,20 +449,22 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
     return { transform: "scale(" + (1 - distance * 0.36) + ")" };
   };
   const neighbor = (side: number) => {
-    const i = featured[wrap(pos + side * (en ? 1 : -1))];
+    const i = featured[wrapped(pos + side * (en ? 1 : -1))];
     return (
       <div
         key={side}
         className="swipe-neighbor"
         aria-hidden="true"
-        style={{ left: side * 100 + "%", ...depth(side) }}
+        data-testid="hero-neighbor"
+        onClick={() => slide(side * (en ? 1 : -1))}
+        style={{ left: side * SPACING * 100 + "%", ...depth(side) }}
       >
         <img
           className="pose"
           draggable={false}
           alt=""
           src={
-            "/pose-" + (open ? (en ? "en" : "ar") : "shut") + "-" + i + ".webp"
+            "/pose-" + (shownOpen ? (en ? "en" : "ar") : "shut") + "-" + i + ".webp"
           }
         />
       </div>
@@ -440,11 +484,12 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
           e.preventDefault();
           slide(en ? -1 : 1);
         }
-        if (e.key === "Escape" && open) choose(pos, false);
+        if (e.key === "Escape" && open) changeSpread(false);
       }}
     >
       <div
         className="panorama"
+        style={heroImage ? {backgroundImage:`url(${heroImage})`} : undefined}
         data-testid="hero-swipe"
         onPointerDown={down}
         onPointerMove={move}
@@ -466,7 +511,7 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
               "swipe-track" +
               (settling ? " settling" : "") +
               (dragging ? " dragging" : "") +
-              (open ? " open" : "")
+              (shownOpen ? " open" : "")
             }
             style={{ transform: "translate3d(" + offset + "px,0,0)" }}
             data-testid="hero-track"
@@ -476,14 +521,14 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
             <div className="centerpiece" style={depth(0)}>
               <Volume
                 key={`${index}-${en}`}
-                open={open}
+                open={shownOpen}
                 index={index}
                 en={en}
                 onOpen={() => {
-                  if (!moving.current) choose(pos, true);
+                  changeSpread(true);
                 }}
                 onSelect={(i) => {
-                  if (!moving.current) location.assign(p + "/book/" + i);
+                  if (!busy() && open) location.assign(p + "/book/" + i);
                 }}
               />
             </div>
@@ -493,9 +538,10 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
       <div className="legend">
         <div aria-live="polite" className="title">
           <h1>
-            <a href={p + "/book/" + featured[selected]}>{b.title[l]}</a>
+            <a href={p + "/book/" + index}>{heroText.title || b.title[l]}</a>
           </h1>
-          <p>{b.author[l]}</p>
+          <p>{heroText.meta || b.author[l]}</p>
+          {heroText.caption && <p className="caption">{heroText.caption}</p>}
         </div>
         <div className="cta">
           {open ? (
@@ -503,7 +549,7 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
               <a
                 data-testid="hero-detail"
                 className="print"
-                href={p + "/book/" + featured[selected]}
+                href={p + "/book/" + index}
               >
                 {t("تفاصيل الكتاب", "View details")} <Arrow size={18} />
               </a>
@@ -511,7 +557,7 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
                 data-testid="close-book"
                 aria-label={t("إغلاق الكتاب", "Close book")}
                 onClick={() => {
-                  if (!moving.current) choose(pos, false);
+                  changeSpread(false);
                 }}
               >
                 <X />
@@ -522,7 +568,7 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
               data-testid="open-book"
               className="print"
               onClick={() => {
-                if (!moving.current) choose(pos, true);
+                changeSpread(true);
               }}
             >
               <BookOpen size={20} />
@@ -538,9 +584,9 @@ function Hero({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
             <Prev />
           </button>
           <bdi dir="ltr">
-            0{selected + 1}
+            0{pos + 1}
             <span>
-              <i style={{ width: (selected + 1) * 12.5 + "%" }} />
+              <i style={{ width: (pos + 1) * 12.5 + "%" }} />
             </span>
             08
           </bdi>
@@ -723,7 +769,7 @@ function Editions() {
   );
 }
 function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "initialSpread">) {
-  const { l, p, en, t, Arrow } = useLocale(),
+  const { l, p, en, t, c, Arrow } = useLocale(),
     [author, A] = useState(0),
     [i, bio] = bios[author];
   return (
@@ -751,7 +797,7 @@ function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
       </section>
       <section className="folio">
         <Heading
-          name={t("مختارات دار العلم", "The editors’ shelf")}
+          name={c("home-shelf-title")}
           route="collections"
         />
         <div className="rail">
@@ -763,7 +809,7 @@ function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
       <section className="tint">
         <div className="folio">
           <Heading
-            name={t("تصفّح حسب الموضوع", "Browse by subject")}
+            name={c("home-subjects-title")}
             route="categories"
           />
           <div className="subjects">
@@ -782,7 +828,7 @@ function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
       <section className="ink">
         <div className="folio">
           <Heading
-            name={t("تعرّف على مؤلفينا", "Our authors")}
+            name={c("home-authors-title")}
             route="authors"
           />
           <div className="biography">
@@ -811,16 +857,16 @@ function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
       </section>
 
       <div className="heritage">
-        <h2>{t("مسيرتنا", "Our story")}</h2>
-        <p>{intro[l]}</p>
+        <h2>{c("home-story-title")}</h2>
+        <p>{c("home-story-text")}</p>
         <a href={p + "/history"}>
-          {t("تاريخ الدار", "Publisher history")}
+          {c("home-story-link")}
           <Arrow size={18} />
         </a>
       </div>
       <section className="folio">
         <Heading
-          name={t("ترشيحات للقراءة", "Reading recommendations")}
+          name={c("home-recs-title")}
           route="browse"
         />
         <div className="duo">
@@ -841,41 +887,30 @@ function Home({ initialVolume, initialSpread }: Pick<Route, "initialVolume" | "i
   );
 }
 function Footer() {
-  const { p, l, t, en } = useLocale();
+  const { p, l, t, c, en } = useLocale();
   return (
     <footer className="end">
       <div className="folio">
         <div className="newsform">
-          <h2>{t("النشرة البريدية", "Letters from Beirut")}</h2>
+          <h2>{c("footer-newsletter")}</h2>
           <Newsletter en={en} />
         </div>
         <div className="contacts">
           <div>
             <h3>{brand[l]}</h3>
-            {[
-              ["about", "عن الدار", "About"],
-              ["history", "مسيرتنا", "History"],
-              ["contact", "تواصل معنا", "Contact"],
-              ["news", "الأخبار", "News"],
-            ].map(([u, a, b]) => (
+            {["about", "history", "contact", "news"].map((u) => (
               <a key={u} href={p + "/" + u}>
-                {t(a, b)}
+                {c("footer-" + u)}
               </a>
             ))}
             <a href="https://www.google.com/maps/search/?api=1&query=Dar+El+Ilm+Lilmalayin+Mar+Elias+Beirut">
-              {t("موقعنا في بيروت", "Find us in Beirut")}
+              {c("footer-map")}
             </a>
           </div>
           {[0, 5, 9].map((n, j) => (
             <div key={n}>
               <h3>
-                {
-                  [
-                    t("الفهارس والتواصل", "Catalogues & contact"),
-                    t("المكتبات", "Bookshops"),
-                    t("تابعنا", "Social"),
-                  ][j]
-                }
+                {c("footer-group-" + j)}
               </h3>
               {links.slice(n, [5, 9, 15][j]).map(([name, url]) => (
                 <a key={url} href={url}>
@@ -891,17 +926,13 @@ function Footer() {
           ))}
         </div>
         <div className="policies">
-          {[
-            ["privacy", "الخصوصية", "Privacy"],
-            ["terms", "الشروط", "Terms"],
-            ["shipping", "الشحن", "Shipping"],
-            ["returns", "الإرجاع", "Returns"],
-          ].map(([u, a, b]) => (
+          {["privacy", "terms", "shipping", "returns"].map((u) => (
             <a key={u} href={p + "/" + u}>
-              {t(a, b)}
+              {c("footer-" + u)}
             </a>
           ))}
-          <span>© {brand[l]}</span>
+          <a href={p+"/account"}>{t("حسابي","My account")}</a><a href={p+"/admin"}>{t("دخول المشرف","Admin login")}</a>
+          <span>© {brand[l]}</span><span>{t("نسخة مراجعة تجريبية", "Demo review build")} · <bdi dir="ltr">{process.env.NEXT_PUBLIC_REVIEW_BUILD}</bdi></span>
         </div>
       </div>
     </footer>
@@ -934,7 +965,7 @@ export default function Store(props: Route) {
       <main id="content" className={page === "home" ? "" : "interior"}>
         {page === "home" ? (
           <Home initialVolume={props.initialVolume} initialSpread={props.initialSpread} />
-        ) : ["book", "wishlist", "cart", "checkout"].includes(page) ? (
+        ) : page === "checkout" ? <DemoCheckout en={en}/> : page === "admin" ? <Admin en={en}/> : page === "account" ? <Account en={en}/> : ["book", "wishlist", "cart"].includes(page) ? (
           <Commerce {...props} />
         ) : [
             "about",
@@ -951,6 +982,8 @@ export default function Store(props: Route) {
         ) : (
           <Catalog {...props} />
         )}
+        {page==="browse"&&<DemoAdditions en={en}/>}
+        <DemoCopy page={page} en={en}/>
       </main>
       <Footer />
     </Provider>

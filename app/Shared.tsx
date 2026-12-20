@@ -14,6 +14,8 @@ import {
   savePreference,
   type Bag,
 } from "./data";
+import {useDemo} from "./demo/store";
+import {product} from "./demo/domain";
 import { Heart, Plus, Check } from "lucide-react";
 type Shop = {
   en: boolean;
@@ -103,13 +105,14 @@ export function Card({ i }: { i: number }) {
     l = +en,
     p = en ? "/en" : "/ar",
     wish = wishes.includes(i);
+  const demo=useDemo(); const offer=product(demo,i);
   return (
     <article className="edition">
       <a href={p + "/book/" + i}>
         <div className="mat">
           <Binding i={i} />
         </div>
-        <h3>{b.title[l]}</h3>
+        <h3>{offer?.title[l]??b.title[l]}</h3>
       </a>
       <button
         data-testid={"wish-" + i}
@@ -130,18 +133,19 @@ export function Card({ i }: { i: number }) {
       )}
       <div className="cost">
         <div>
-          {b.price ? (
+          {offer?.cents ? (
             <bdi>
               {new Intl.NumberFormat(en ? "en-US" : "ar-LB", {
                 style: "currency",
                 currency: "USD",
-              }).format(b.price)}
+              }).format(offer.cents/100)}
             </bdi>
           ) : null}
-          <small>{en ? "Confirm availability" : "التوفّر عند الطلب"}</small>
+          <small>{offer?.cents ? (en ? "Demo stock: " : "مخزون تجريبي: ")+offer.stock : en?"Request quotation":"طلب عرض سعر"}</small>
         </div>
         <button
           aria-label={(en ? "Add to cart · " : "أضف إلى السلة · ") + b.title[l]}
+          disabled={!offer?.cents || offer.archived || (bag[i]||0)>=offer.stock}
           onClick={() =>
             setBag((old) => ({ ...old, [i]: Math.min(99, (old[i] || 0) + 1) }))
           }

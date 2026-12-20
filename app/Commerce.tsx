@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import {useDemo,command} from "./demo/store";
+import {product,sample} from "./demo/domain";
 import { useRef, useState, type FormEvent } from "react";
 import {
   Plus,
@@ -12,23 +14,21 @@ import {
   X,
 } from "lucide-react";
 import { Card, Binding, useShop } from "./Shared";
+import { CartView } from "./demo/Cart";
+import { num, usd } from "./demo/format";
 import { books, brand, bios, pair, type Bag } from "./data";
 import { validEmail, validLine } from "./validation";
 import s from "./Commerce.module.css";
 
 type Props = { page: string; id: string; en: boolean };
 const language = (en: boolean) => {
-  const fmt = new Intl.NumberFormat(en ? "en-US" : "ar-LB", {
-    style: "currency",
-    currency: "USD",
-  });
   const t = (ar: string, english: string) => (en ? english : ar);
   return {
     t,
     l: en ? 1 : 0,
     base: en ? "/en" : "/ar",
     price: (n: number) =>
-      n > 0 ? fmt.format(n) : t("السعر عند الطلب", "Price on request"),
+      n > 0 ? usd(Math.round(n * 100), en) : t("السعر عند الطلب", "Price on request"),
   };
 };
 
@@ -55,7 +55,7 @@ function Stepper({
       >
         <Minus size={16} />
       </button>
-      <output>{count}</output>
+      <output>{num(count, en)}</output>
       <button
         disabled={count >= 99}
         data-testid="cart-plus"
@@ -71,18 +71,21 @@ function Stepper({
 function Product({ en, i }: { en: boolean; i: number }) {
   const { bag, setBag, wishes, toggle } = useShop();
   const { t, l, price, base } = language(en);
+  const demo = useDemo();
   const {
     entry: e,
     writer,
-    title,
-    author,
+    title: sourceTitle,
+    author: sourceAuthor,
     topic,
-    summary,
+    summary: sourceSummary,
     image,
     archiveCover,
-    price: amount,
+    price: sourceAmount,
     retailer,
   } = books[i];
+  const offer=product(demo,i);
+  const title=offer?.title??sourceTitle,author=offer?.author??sourceAuthor,summary=offer?.description??sourceSummary,amount=offer?offer.cents/100:sourceAmount;
   const [failedCover, setFailedCover] = useState("");
   const displayImage = image && failedCover !== image ? image : null;
   const [count, set] = useState(1);
@@ -235,14 +238,15 @@ function Product({ en, i }: { en: boolean; i: number }) {
             <p>
               {t(
                 "يؤكّد الناشر السعر والتوافر قبل الشراء.",
-                "The publisher confirms current pricing and availability.",
+                "Historical price for demonstration. Stock is simulated.",
               )}
             </p>
+            {!amount && <button className={s.primary} onClick={()=>void command({type:"quote",id:i,contact:sample}).then(()=>add(true)).catch(()=>{})}>{t("طلب عرض سعر تجريبي","Request demo quotation")}</button>}
             <div className={s.actions}>
               <Stepper en={en} count={count} set={set} />
               <button
                 className={s.primary}
-                disabled={(bag[i] || 0) + count > 99}
+                disabled={!product(demo,i)?.cents || !!product(demo,i)?.archived || (bag[i] || 0) + count > (product(demo,i)?.stock??0)}
                 onClick={() => {
                   setBag({ ...bag, [i]: (bag[i] || 0) + count });
                   add(true);
@@ -253,7 +257,8 @@ function Product({ en, i }: { en: boolean; i: number }) {
               </button>
             </div>
             <div role="status">
-              {added && (
+              {added && !amount && <span>{t("تم حفظ الاستفسار التجريبي","Demo quotation recorded")}</span>}
+              {added && !!amount && (
                 <Link className={s.textlink} href={base + "/cart"}>
                   {t("عرض السلة", "View cart")}
                 </Link>
@@ -508,13 +513,14 @@ export function Newsletter({ en }: { en: boolean }) {
 export default function Commerce({ page, en, id }: Props) {
   const { bag, setBag, wishes } = useShop();
   const { t, l, price, base } = language(en);
+  const demo=useDemo();
   const checkout = page === "checkout",
     wish = page === "wishlist";
   const list = (wish ? wishes : Object.keys(bag).map(Number)).filter(
-    (i) => !!books[i] && !books[i].entry.demo,
+    (i) => wish ? !!books[i] && !books[i].entry.demo : !!product(demo,i),
   );
-  const total = list.every((i) => books[i].price > 0)
-    ? list.reduce((n, i) => n + Math.round(books[i].price * 100) * bag[i], 0) /
+  const total = list.every((i) => !!product(demo,i)?.cents)
+    ? list.reduce((n, i) => n + (product(demo,i)?.cents??0) * bag[i], 0) /
       100
     : 0;
   function change(i: number, count: number) {
@@ -523,6 +529,12 @@ export default function Commerce({ page, en, id }: Props) {
     else delete next[i];
     setBag(next);
   }
+  if (page === "cart")
+    return (
+      <div className={s.page}>
+        <CartView en={en} />
+      </div>
+    );
   return (
     <div className={s.page}>
       {page === "book" && books[+id] ? (
@@ -560,16 +572,17 @@ export default function Commerce({ page, en, id }: Props) {
               <div>
                 {list.map((i) => {
                   const b = books[i];
+                  const offer=product(demo,i)!;
                   return (
                     <article className={s.row} key={i}>
-                      {b.image ? (
+                      {b?.image ? (
                         <img src={"/" + b.image} alt="" />
                       ) : (
-                        <span>№ {b.entry.code}</span>
+                        <span>№ {offer.code}</span>
                       )}
                       <div>
-                        <Link href={base + "/book/" + i}>{b.title[l]}</Link>
-                        <p>{b.author[l]}</p>
+                        {b ? <Link href={base + "/book/" + i}>{offer.title[l]}</Link> : <strong>{offer.title[l]}</strong>}
+                        <p>{offer.author[l]}</p>
                         {checkout ? (
                           "× " + bag[i]
                         ) : (
@@ -588,7 +601,7 @@ export default function Commerce({ page, en, id }: Props) {
                           </div>
                         )}
                       </div>
-                      <bdi>{price(b.price * bag[i])}</bdi>
+                      <bdi>{price((product(demo,i)?.cents??0)/100 * bag[i])}</bdi>
                     </article>
                   );
                 })}
@@ -611,7 +624,7 @@ export default function Commerce({ page, en, id }: Props) {
                 <p>
                   {t(
                     "هذا استفسار فقط. تؤكّد الدار التوافر والأسعار وتكاليف الشحن قبل الدفع.",
-                    "Inquiry only. The publisher confirms stock, pricing and shipping before payment.",
+                    "Simulated ordering only. Review delivery charges at checkout.",
                   )}
                 </p>
                 {list.length > 100 ? (

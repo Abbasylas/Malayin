@@ -29,9 +29,16 @@ const fold = (v: string) =>
     .replace(/[\s\-،,.:;!?؟'’]/g, "");
 
 const catalog = books.filter((b) => !b.entry.demo);
-const indexed = new Map(
-  catalog.map((b) => [b.i, [fold(b.search), fold(b.summary.join(" "))]]),
-);
+// Built on first search only, so browsing never pays for folding every title and summary.
+let searchIndex: Map<number, string[]> | null = null;
+const indexed = {
+  get(i: number) {
+    searchIndex ??= new Map(
+      catalog.map((b) => [b.i, [fold(b.search), fold(b.summary.join(" "))]]),
+    );
+    return searchIndex.get(i);
+  },
+};
 const validYear = (b: Book) =>
   /^\d{4}$/.test(b.entry.year || "") ? Number(b.entry.year) : 0;
 const years = [...new Set(catalog.map(validYear))]
@@ -349,6 +356,7 @@ export default function Catalog({ page, id, en }: Props) {
         <h1>{title}</h1>
         <div
           className={s.search}
+          role="search"
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) focus(false);
           }}
@@ -357,6 +365,8 @@ export default function Catalog({ page, id, en }: Props) {
           <input
             type="search"
             autoComplete="off"
+            enterKeyHint="search"
+            maxLength={120}
             data-testid={isAuthors ? "author-search" : "catalog-search"}
             aria-label={hint}
             placeholder={hint}

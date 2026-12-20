@@ -2,8 +2,11 @@ import { introBootstrap } from "../../intro";
 import Store from "../../Store";
 import { books, brand, topics, authors, type Pair } from "../../data";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 type Props = { params: Promise<{ locale: string; path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const titles: Record<string, Pair> = {
+  admin: ["الإدارة", "Admin"],
+  account: ["الحساب", "Account"],
   home: ["الرئيسية", "Home"],
   browse: ["الكتب", "Books"],
   new: ["أحدث الإصدارات", "New releases"],
@@ -66,6 +69,7 @@ export async function generateMetadata(p: Props) {
     description: en
       ? "Discover the books, writers and dictionaries of Dar El Ilm Lilmalayin, Beirut."
       : "استكشف كتب دار العلم للملايين ومؤلفيها ومعاجمها في بيروت.",
+    robots: {index:false,follow:false},
     icons: { icon: "/logo.jpg" },
   };
 }
@@ -73,10 +77,30 @@ export default async function Page(p: Props) {
   const { page, id, en } = await read(p);
   const query = page === "home" ? await p.searchParams : {};
   const initialVolume = typeof query.volume === "string" && /^\d+$/.test(query.volume) ? Number(query.volume) : undefined;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const origin = (h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")) + "://" + host;
+  const lang = en ? "en" : "ar";
+  // WebSite + sitelinks search box. Escape "<" so the JSON can never close the script element.
+  const structuredData = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: brand[+en],
+    alternateName: brand[+!en],
+    url: origin + "/" + lang,
+    inLanguage: lang,
+    publisher: { "@type": "Organization", name: brand[+en], foundingDate: "1945", foundingLocation: "Beirut" },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: origin + "/" + lang + "/search?q={search_term_string}" },
+      "query-input": "required name=search_term_string",
+    },
+  }).replace(/</g, "\\u003c");
   return (
     <>
       {page === "home" && (
         <>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
           <script dangerouslySetInnerHTML={{ __html: introBootstrap }} />
           <link
             rel="preload"

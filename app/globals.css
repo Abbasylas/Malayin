@@ -1484,3 +1484,73 @@ html[data-cinematic="playing"] .mast { background: var(--paper); }
 @media (max-width: 760px) {
   .cinematic .die { width: min(54vw, 34vh, 210px); }
 }
+/* Fixed stage geometry: the spread changes inside the stage, never its outer dimensions. */
+.stage,.stage:has(.open){width:51%}.open .pose{width:129%;max-width:100vw;object-fit:contain}.swipe-track.settling{transition-duration:280ms}@media(max-width:760px){.stage,.stage:has(.open){width:84%}.open .pose{width:115%;max-width:100vw;object-fit:contain}}.edition button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Intro animation owns the whole screen: it covers the header and page, then fades out. */
+html[data-cinematic="playing"] .imprint.cinematic {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  padding-top: 0;
+  height: 100dvh;
+  animation-name: cinematic-screen;
+}
+@keyframes cinematic-screen {
+  0%, 78% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+html[data-cinematic="playing"] { overflow: hidden; }
+/* While the intro plays, its ancestors must not trap the overlay below the header. */
+html[data-cinematic="playing"] :is(main, .hero, .panorama) {
+  isolation: auto;
+  z-index: auto;
+  contain: none;
+  transform: none;
+  filter: none;
+}
+
+/* Side books are tappable: they swipe themselves to the centre. */
+.swipe-neighbor { pointer-events: auto; cursor: pointer; }
+.swipe-neighbor .pose { pointer-events: none; }
+/* Poster-to-poster opening when the live 3D turn is unavailable or not ready. */
+.pose-swap { animation: pose-open 400ms cubic-bezier(.22,.7,.25,1) both; transform-origin: 50% 60%; }
+@keyframes pose-open {
+  0% { opacity: .15; transform: perspective(900px) rotateY(-24deg) scale(.94); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pose-swap { animation: none; } }
+
+/* Interior pages reserve a full viewport so the footer never jumps while lazy views load. */
+main.interior { min-height: 100svh; }
+
+/* Header search: one outlined field, icon at the start of the line, body-size text. */
+.sheet form.finder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 720px;
+  margin-inline: auto;
+  height: 52px;
+  padding-inline: 14px;
+  border: 1px solid #12294a73;
+  border-radius: 4px;
+  background: #fffdf8;
+}
+.sheet form.finder:hover { border-color: var(--ink); }
+.sheet form.finder:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px #98452138;
+}
+.sheet form.finder input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font: 18px/1.4 var(--body, inherit);
+  background: transparent;
+}
+.sheet form.finder input:focus-visible { outline: none; }
+.sheet form.finder input::placeholder { color: var(--muted); opacity: 1; }
+.sheet form.finder button { order: -1; display: grid; place-items: center; width: 32px; height: 32px; color: var(--ink); }
+.sheet form.finder button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.menuWindow .suggest { max-width: 720px; margin-inline: auto; }
