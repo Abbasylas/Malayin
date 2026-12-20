@@ -115,7 +115,7 @@ test("admin sections are grouped and every group is reachable at 320px", async (
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/en/admin");
   await page.getByLabel("Admin username").fill("malayin");
-  await page.getByLabel("Demo admin password").fill(process.env.DEMO_ADMIN_PASSWORD ?? "review-local");
+  await page.getByLabel("Demo admin password").fill(process.env.DEMO_ADMIN_PASSWORD ?? "malayin123");
   await page.getByRole("button", { name: "Admin login" }).click();
   for (const group of ["Orders & customers", "Catalogue & stock", "Content & appearance", "Settings"])
     await expect(page.getByRole("group", { name: group })).toBeVisible();

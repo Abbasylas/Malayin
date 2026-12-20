@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     }
     const password =
       process.env.DEMO_ADMIN_PASSWORD ||
-      (process.env.VERCEL ? "" : "review-local");
+      (process.env.VERCEL ? "" : "malayin123");
     const user = process.env.DEMO_ADMIN_USER || "malayin";
     if (
       !password ||

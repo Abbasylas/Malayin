@@ -186,7 +186,7 @@ test("Mobile demo checkout, PDF, inventory and admin order progression", async (
   await checkWidth(page);
   await visit(page,"/en/admin");
   await page.getByLabel("Admin username").fill("malayin");
-  await page.getByLabel("Demo admin password").fill(process.env.DEMO_ADMIN_PASSWORD??"review-local");
+  await page.getByLabel("Demo admin password").fill(process.env.DEMO_ADMIN_PASSWORD??"malayin123");
   await page.getByRole("button",{name:"Admin login"}).click();
   await expect(page.getByRole("button",{name:"Reset demo"})).toBeVisible();
   await expect(page.getByText("Demo value")).toBeVisible();

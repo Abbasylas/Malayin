@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Administration slice. Each test runs in a fresh browser context, so it starts from the
  * seeded sample workspace. Run every flow in English at 1440px and in Arabic at 390px.
  */
-const PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "review-local";
+const PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "malayin123";
 const modes = [
   { lang: "en", en: true, width: 1440 },
   { lang: "ar", en: false, width: 390 },

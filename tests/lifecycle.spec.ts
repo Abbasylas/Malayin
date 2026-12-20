@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Order lifecycle, tracking, simulated notifications and the confirmation animation.
 // Everything is the browser-local demo workspace; no email, payment or database is involved.
-const password = process.env.DEMO_ADMIN_PASSWORD ?? "review-local";
+const password = process.env.DEMO_ADMIN_PASSWORD ?? "malayin123";
 const L = {
   en: {
     add: "Add to cart",
