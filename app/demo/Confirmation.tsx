@@ -59,6 +59,7 @@ export function Confirmation({ en, order }: { en: boolean; order: Order }) {
   const [phase, setPhase] = useState<"parcel" | "done">("parcel");
   const [announce, setAnnounce] = useState("");
   const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
   const ref = digits(orderRef(order.id), en);
   const covers = useMemo(() => coversOf(order), [order]);
   const playing = !reduced && live && phase === "parcel";
@@ -111,11 +112,18 @@ export function Confirmation({ en, order }: { en: boolean; order: Order }) {
           aria-hidden="true"
           onPointerDown={finish}
         >
-          <ParcelScene
-            covers={covers}
-            onReady={() => (readyRef.current = true)}
-            onDone={() => setTimeout(finish, HOLD)}
-          />
+          {/* While the 3D scene is being prepared the publisher's mark rests quietly, so a short wait never looks broken. */}
+          <img className={s.wait} data-ready={ready || undefined} src="/logo.jpg.webp" alt="" width={96} height={96} />
+          <div className={s.scene} data-ready={ready || undefined}>
+            <ParcelScene
+              covers={covers}
+              onReady={() => {
+                readyRef.current = true;
+                setReady(true);
+              }}
+              onDone={() => setTimeout(finish, HOLD)}
+            />
+          </div>
           <button type="button" className={s.skip} onClick={finish} aria-label={tr(en, "تخطي الحركة", "Skip the animation")}>
             {tr(en, "تخطي", "Skip")}
           </button>
