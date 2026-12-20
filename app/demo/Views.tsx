@@ -1,4 +1,5 @@
 "use client";
+import { books } from "../data";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useShop } from "../Shared";
@@ -255,8 +256,19 @@ export function Checkout({ en }: { en: boolean }) {
   // Fetch the 3D wrap and its still while the customer fills in the form, so confirmation never waits.
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    void import("./ParcelScene");
     new Image().src = "/parcel.webp";
+    const warm = () => {
+      const covers = Object.keys(bag)
+        .slice(0, 5)
+        .map((id) => {
+          const b = books[Number(id)];
+          return b?.image ? "/" + b.image + (b.image.endsWith(".webp") ? "" : ".webp") : null;
+        });
+      void import("./ParcelScene").then((m) => m.warmParcel(covers)).catch(() => {});
+    };
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (ric) ric(warm, { timeout: 1500 });
+    else setTimeout(warm, 400);
   }, []);
   const t = (a: string, b: string) => tr(en, a, b);
   // Editable checkout notices (administration > text); defaults live in the content registry.

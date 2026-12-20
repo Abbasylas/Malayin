@@ -28,7 +28,7 @@ function useReducedMotion() {
 
 const tr = (en: boolean, a: string, b: string) => (en ? b : a);
 const HOLD = 350;
-const READY_CAP = 1600;
+const READY_CAP = 3000;
 const ParcelScene = dynamic(() => import("./ParcelScene"), { ssr: false });
 
 function canRender() {
@@ -69,7 +69,7 @@ export function Confirmation({ en, order }: { en: boolean; order: Order }) {
     // Scroll the whole receipt (stage included) below the header, not just the heading.
     section.current?.scrollIntoView({
       block: "start",
-      behavior: reduced ? "auto" : "smooth",
+      behavior: "auto",
     });
     setAnnounce(
       tr(
