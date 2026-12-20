@@ -18,6 +18,7 @@ import {
   BookOpen,
   Globe2,
   MoveUpRight,
+  UserRound,
 } from "lucide-react";
 import {
   books,
@@ -156,6 +157,14 @@ function Header({
               <Search />
             </button>
             <a
+              data-testid="account"
+              href={p + "/account"}
+              aria-label={t("تسجيل الدخول أو إنشاء حساب", "Sign in or create an account")}
+              title={t("تسجيل الدخول / حسابي", "Sign in / My account")}
+            >
+              <UserRound />
+            </a>
+            <a
               className="desk"
               href={p + "/wishlist"}
               aria-label={t("المفضلة", "Wishlist")}
@@ -240,6 +249,7 @@ function Header({
               <div>
                 {list}
                 <a href={p + "/wishlist"}>{t("المفضلة", "Wishlist")}</a>
+                <a href={p + "/account"}>{t("تسجيل الدخول / إنشاء حساب", "Sign in / Create account")}</a>
               </div>
               <div>
                 <a href={p + "/collections"}>{c("menu-collections")}</a>
@@ -921,7 +931,7 @@ function Footer() {
               {c("footer-" + u)}
             </a>
           ))}
-          <a href={p+"/account"}>{t("حسابي","My account")}</a><a href={p+"/admin"}>{t("إدارة العرض","Demo admin")}</a>
+          <a href={p+"/account"}>{t("تسجيل الدخول / حسابي","Sign in / My account")}</a><a href={p+"/admin"}>{t("إدارة العرض","Demo admin")}</a>
           <span>© {brand[l]}</span><span>{t("نسخة مراجعة تجريبية", "Demo review build")} · <bdi dir="ltr">{process.env.NEXT_PUBLIC_REVIEW_BUILD}</bdi></span>
         </div>
       </div>

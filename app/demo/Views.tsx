@@ -535,6 +535,14 @@ export function Account({ en }: { en: boolean }) {
                     : undefined
                 }
               >
+                <h2>{tr(en, "تسجيل الدخول", "Sign in")}</h2>
+                <p className={s.muted}>
+                  {tr(
+                    en,
+                    "أدخل البريد التجريبي لحسابك، أو جرّب الحساب الجاهز. لا كلمة مرور ولا بيانات حقيقية في هذه النسخة.",
+                    "Enter your fictional account email, or try the ready-made demo account. No password or real data is used in this review.",
+                  )}
+                </p>
                 <button onClick={() => login(sample.email)}>
                   {tr(en, "دخول حساب تجريبي", "Enter demo account")}
                 </button>
@@ -558,7 +566,7 @@ export function Account({ en }: { en: boolean }) {
               <TrackForm en={en} onTrack={track} />
               <div className={s.panel}>
                 <h2>
-                  {tr(en, "إنشاء حساب تجريبي", "Create fictional account")}
+                  {tr(en, "إنشاء حساب جديد", "Create an account")}
                 </h2>
                 <ContactFields en={en} data={info} set={I} />
                 <button

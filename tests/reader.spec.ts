@@ -320,3 +320,11 @@ test("Cinematic entrance starts before hero, then skips repeat visits and honors
   await expect(page.locator("html")).not.toHaveAttribute("data-cinematic", "playing");
   await checkWidth(page);
 });
+
+test("header offers a sign-in entry that opens the account page", async ({ page }) => {
+  await page.goto("/ar/browse");
+  await page.getByTestId("account").click();
+  await expect(page).toHaveURL(/\/ar\/account/);
+  await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "إنشاء حساب جديد" })).toBeVisible();
+});
