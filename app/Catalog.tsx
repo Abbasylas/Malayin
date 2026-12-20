@@ -356,6 +356,7 @@ export default function Catalog({ page, id, en }: Props) {
         <h1>{title}</h1>
         <div
           className={s.search}
+          role="search"
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) focus(false);
           }}
@@ -364,6 +365,8 @@ export default function Catalog({ page, id, en }: Props) {
           <input
             type="search"
             autoComplete="off"
+            enterKeyHint="search"
+            maxLength={120}
             data-testid={isAuthors ? "author-search" : "catalog-search"}
             aria-label={hint}
             placeholder={hint}

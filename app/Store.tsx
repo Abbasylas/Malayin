@@ -198,17 +198,22 @@ function Header({
           </button>
           {panel === "search" ? (
             <>
-              <form action={p + "/search"}>
+              <form className="finder" role="search" action={p + "/search"} method="get">
                 <input
                   ref={search}
+                  type="search"
                   name="q"
+                  id="site-search"
                   value={query}
                   onChange={(e) => Q(e.target.value)}
-                  aria-label={t("بحث", "Search")}
+                  aria-label={t("ابحث في الكتب والمؤلفين", "Search books and authors")}
                   placeholder={t("كتاب، مؤلف، ردمك…", "Title, author, ISBN…")}
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  maxLength={120}
                 />
-                <button aria-label={t("ابحث", "Submit search")}>
-                  <Search />
+                <button type="submit" aria-label={t("ابحث", "Submit search")}>
+                  <Search size={20} />
                 </button>
               </form>
               {normalize(query) && (

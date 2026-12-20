@@ -1523,3 +1523,34 @@ html[data-cinematic="playing"] :is(main, .hero, .panorama) {
 
 /* Interior pages reserve a full viewport so the footer never jumps while lazy views load. */
 main.interior { min-height: 100svh; }
+
+/* Header search: one outlined field, icon at the start of the line, body-size text. */
+.sheet form.finder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 720px;
+  margin-inline: auto;
+  height: 52px;
+  padding-inline: 14px;
+  border: 1px solid #12294a73;
+  border-radius: 4px;
+  background: #fffdf8;
+}
+.sheet form.finder:hover { border-color: var(--ink); }
+.sheet form.finder:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px #98452138;
+}
+.sheet form.finder input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font: 18px/1.4 var(--body, inherit);
+  background: transparent;
+}
+.sheet form.finder input:focus-visible { outline: none; }
+.sheet form.finder input::placeholder { color: var(--muted); opacity: 1; }
+.sheet form.finder button { order: -1; display: grid; place-items: center; width: 32px; height: 32px; color: var(--ink); }
+.sheet form.finder button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.menuWindow .suggest { max-width: 720px; margin-inline: auto; }
